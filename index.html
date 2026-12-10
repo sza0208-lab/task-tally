@@ -1,0 +1,2985 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task Tally</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232f8f83'/%3E%3Cpath d='M16 33l12 12 21-24' fill='none' stroke='white' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+<style>
+:root{
+  --ground:#F3F5F4; --surface:#FFFFFF; --sunk:var(--sunk-l, #E8EDEB); --line:#D5DDDA; --panel:var(--panel-l, #F6EFE0); --hover:var(--hover-l, var(--sunk));
+  --chip-on:var(--chip-on-l, #6B5A3A); --chip-on-ink:#FFFFFF;
+  --grp-bg:color-mix(in srgb, var(--chip-on) 30%, var(--surface));
+  --ink:#16211F; --muted:#5B6B67; --faint:#8A9793;
+  --accent:#0E6B62; --accent-ink:#FFFFFF; --accent-soft:#D6ECE8;
+  --todo:#51606F; --todo-soft:#E3E8EE;
+  --prog:#1F5FBF; --prog-soft:#DCE7F8;
+  --wait:#9A5B00; --wait-soft:#F7E8CF;
+  --done:#2F7D3A; --done-soft:#DDEFDD;
+  --stale:#B4400F; --stale-soft:#FBE3D6;
+  --danger:#B42318;
+  --display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --ground:#101615; --surface:#172020; --sunk:var(--sunk-d, #1E2928); --line:#2C3A38; --panel:var(--panel-d, #2B2417); --hover:var(--hover-d, var(--sunk));
+    --chip-on:var(--chip-on-d, #F2E4C4); --chip-on-ink:#16211F;
+    --ink:#E6EEEC; --muted:#9DAEAA; --faint:#6F807C;
+    --accent:#3DBBA9; --accent-ink:#06201C; --accent-soft:#163A35;
+    --todo:#AEB9C5; --todo-soft:#252E37;
+    --prog:#7FAEF5; --prog-soft:#1A2A45;
+    --wait:#E9B566; --wait-soft:#3A2C14;
+    --done:#7FCB88; --done-soft:#17321B;
+    --stale:#F29A6B; --stale-soft:#3D2217;
+    --danger:#F97066;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --ground:#101615; --surface:#172020; --sunk:var(--sunk-d, #1E2928); --line:#2C3A38; --panel:var(--panel-d, #2B2417); --hover:var(--hover-d, var(--sunk));
+  --chip-on:var(--chip-on-d, #F2E4C4); --chip-on-ink:#16211F;
+  --ink:#E6EEEC; --muted:#9DAEAA; --faint:#6F807C;
+  --accent:#3DBBA9; --accent-ink:#06201C; --accent-soft:#163A35;
+  --todo:#AEB9C5; --todo-soft:#252E37;
+  --prog:#7FAEF5; --prog-soft:#1A2A45;
+  --wait:#E9B566; --wait-soft:#3A2C14;
+  --done:#7FCB88; --done-soft:#17321B;
+  --stale:#F29A6B; --stale-soft:#3D2217;
+  --danger:#F97066;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.filebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;padding:10px 12px;border-radius:8px;background:var(--accent-soft);color:var(--ink)}
+.filebar p{margin:0;flex:1 1 260px}
+.footrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
+.wrap{max-width:1280px;margin:0 auto;padding-inline:16px;padding-block:28px 64px;display:flex;flex-direction:column;gap:22px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
+h1{font-family:var(--display);font-size:34px;line-height:1.05;margin:0;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:6px 0 0;font-size:14px}
+.titlerow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.hicons{display:flex;align-items:center;gap:6px}
+.hicons .ib{width:36px;height:36px;font-size:16px;border-color:var(--line);background:var(--surface)}
+.datebadge{display:inline-flex;align-items:center;gap:12px;margin-left:auto;padding:7px 20px 7px 8px;border-radius:14px;background:var(--surface);border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.07)}
+.dateicon{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);font-size:17px}
+.datetext{font-family:var(--display);font-size:17px;font-weight:600;white-space:nowrap}
+.datetext .dow{color:var(--accent)}
+.themewrap{position:relative}
+.thememenu{position:absolute;left:0;top:calc(100% + 6px);z-index:30;width:272px;display:flex;flex-direction:column;gap:12px;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.themehead{font-weight:600;font-size:13px}
+.fontwrap{position:relative}
+.fontmenu{width:320px}
+.fontlist{display:flex;flex-direction:column;gap:2px;max-height:300px;overflow:auto;margin:0 -4px;padding:0 4px}
+.fontopt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;background:transparent;border:1px solid transparent;border-radius:8px;color:var(--ink);font-size:16px;line-height:1.3;text-align:left;cursor:pointer}
+.fontopt:hover{background:var(--hover)}
+.fontopt[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.fontopt small{font-family:var(--body);font-size:11px;color:var(--muted);white-space:nowrap}
+.fontcustom{display:flex;flex-direction:column;gap:6px}
+.fontcustomrow{display:flex;gap:8px}
+.fontcustomrow input{flex:1;min-width:0}
+.swatches{display:flex;flex-wrap:wrap;gap:10px}
+.swatch{width:34px;height:34px;padding:0;border-radius:50%;border:2px solid var(--line);cursor:pointer;position:relative}
+.swatch:hover{transform:scale(1.08)}
+.swatch[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--ink)}
+.themecustom{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px}
+.themecustom input[type=color]{width:46px;height:30px;padding:0;border:1px solid var(--line);border-radius:6px;background:transparent;cursor:pointer}
+.taskbox{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.taskbody{padding:14px;display:flex;flex-direction:column;gap:14px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.stat{--c:var(--prog);--cs:var(--prog-soft);display:flex;align-items:center;gap:14px;padding:14px 16px;background:linear-gradient(135deg,var(--cs),var(--surface) 70%);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.06);cursor:pointer;text-align:left;color:inherit;font:inherit;transition:transform .12s,box-shadow .12s}
+.stat:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(0,0,0,.12)}
+.stat[aria-pressed="true"]{box-shadow:0 0 0 2px var(--c),0 4px 12px rgba(0,0,0,.12)}
+.sticon{flex:0 0 auto;width:46px;height:46px;border-radius:13px;display:grid;place-items:center;background:var(--surface);color:var(--c);font-size:20px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.sttext{display:flex;flex-direction:column;min-width:0}
+.stat b{font-family:var(--display);font-size:32px;line-height:1;color:var(--c);font-variant-numeric:tabular-nums}
+.sttext>span{margin-top:5px;font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.st-open{--c:var(--prog);--cs:var(--prog-soft)}
+.st-prog{--c:var(--wait);--cs:var(--wait-soft)}
+.st-stale{--c:var(--stale);--cs:var(--stale-soft)}
+.st-done{--c:var(--done);--cs:var(--done-soft)}
+@media (max-width:900px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+form.add{display:flex;flex-wrap:wrap;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px}
+form.add input{flex:1 1 220px;min-width:0}
+form.add #newCat{flex:0 1 160px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--ground);border:1px solid var(--line);border-radius:7px;padding:9px 11px}
+textarea{resize:vertical;width:100%}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button{font:inherit;cursor:pointer;border-radius:7px}
+.btn{background:var(--accent);color:var(--accent-ink);border:1px solid var(--accent);padding:9px 16px;font-weight:600}
+.btn:hover{filter:brightness(1.07)}
+.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);padding:6px 11px;font-size:13px}
+.ghost:hover{background:var(--hover)}
+.ghost.danger{color:var(--danger)}
+.ghost.danger.armed{background:var(--danger);color:#fff;border-color:var(--danger)}
+
+/* icon buttons (Font Awesome). If the icons can't load, the page adds html.noicons and each button shows its title as text. */
+.ib{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:30px;height:30px;padding:0 6px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--muted);font-size:14px;line-height:1;cursor:pointer;transition:background .12s,color .12s}
+.ib:hover{background:var(--hover);color:var(--ink)}
+.ib.edit:hover{background:var(--prog-soft);color:var(--prog)}
+.ib.save{color:var(--done)}
+.ib.save:hover{background:var(--done-soft);color:var(--done)}
+.ib.del:hover{background:var(--stale-soft);color:var(--danger)}
+.ib.del.armed{background:var(--danger);color:#fff;padding:0 10px}
+.ib.sm{min-width:26px;height:26px;font-size:12px}
+.ib:disabled{opacity:.35;cursor:not-allowed}
+.ibtxt{font-size:12px;font-weight:600}
+.addbtn{display:inline-grid;place-items:center;flex:0 0 auto;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-size:15px;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:filter .15s}
+.addbtn:hover{filter:brightness(1.12)}
+.addbtn i{transition:transform .2s}
+.addbtn[aria-expanded="true"] i{transform:rotate(45deg)}
+.hbtns{display:flex;align-items:center;gap:10px}
+html.noicons .ib i,html.noicons .addbtn i{display:none}
+html.noicons .ib::after{content:attr(title);font-size:12px;white-space:nowrap}
+html.noicons .addbtn{width:auto;border-radius:17px;padding:0 14px}
+html.noicons .addbtn::after{content:attr(title);font-size:13px;font-weight:600}
+
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.subbar{padding:0 14px 10px}
+.issuetools{flex:0 0 auto;flex-wrap:nowrap;align-items:center}
+@media (max-width:760px){.issuetools{flex-wrap:wrap;flex:1 1 100%}}
+.chip{background:var(--surface);border:1px solid var(--line);color:var(--muted);padding:6px 14px;font-size:13px;font-weight:500;border-radius:8px;transition:background .12s,color .12s}
+.chip:hover{border-color:var(--chip-on);color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--chip-on);color:var(--chip-on-ink);border-color:var(--chip-on)}
+.bar input[type=search]{flex:0 1 220px;min-width:0;padding:6px 11px;font-size:14px}
+.sortsel{padding:6px 8px;font-size:13px}
+.subbar.fbar{padding-top:10px}
+.gbtn{background:var(--cs);color:var(--c);border:1px solid var(--c);padding:6px 12px;font-size:13px;font-weight:600;border-radius:8px}
+.gbtn:hover{filter:brightness(.95)}
+.sectog{display:inline-grid;place-items:center;flex:0 0 auto;width:34px;height:34px;padding:0;font-size:14px}
+.sectog i{transition:transform .2s}
+.sectog[aria-expanded="false"] i{transform:rotate(180deg)}
+html.noicons .sectog{width:auto;padding:0 12px}
+html.noicons .sectog i{display:none}
+html.noicons .sectog::after{content:attr(title);font-size:13px}
+.gb-blue{--c:var(--prog);--cs:var(--prog-soft)}
+.gb-green{--c:var(--done);--cs:var(--done-soft)}
+.gb-slate{--c:var(--todo);--cs:var(--todo-soft)}
+.prb{background:var(--cs);color:var(--c);border:1px solid var(--c);padding:6px 14px;border-radius:8px;font-size:13px;font-weight:600}
+.prb:hover{filter:brightness(.96)}
+.prb.on{background:var(--c);color:var(--accent-ink)}
+.pr-high{--c:var(--stale);--cs:var(--stale-soft)}
+.pr-med{--c:var(--wait);--cs:var(--wait-soft)}
+.pr-low{--c:var(--prog);--cs:var(--prog-soft)}
+
+.list{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}
+.row{border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.head{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 14px;cursor:pointer;background:transparent;border:0;width:100%;text-align:left;color:inherit;font:inherit}
+.head:hover{background:var(--hover)}
+.title{font-weight:500;overflow-wrap:anywhere}
+.row.isdone .title{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--faint)}
+.meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--muted);margin-top:2px}
+.cat{color:var(--accent);font-weight:500}
+.age{font-family:var(--mono);font-size:13px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.age small{display:block;font-size:11px;color:var(--muted)}
+.age.stale{color:var(--stale)}
+.pill{font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:5px;white-space:nowrap}
+.s-todo{color:var(--todo);background:var(--todo-soft)}
+.s-progress{color:var(--prog);background:var(--prog-soft)}
+.s-waiting{color:var(--wait);background:var(--wait-soft)}
+.s-done{color:var(--done);background:var(--done-soft)}
+.s-hold{color:var(--muted);background:var(--sunk);outline:1px dashed var(--faint);outline-offset:-1px}
+.row{border-left:4px solid transparent}
+.row.p-high{border-left-color:var(--stale)}
+.row.p-med{border-left-color:var(--wait)}
+.row.p-low{border-left-color:var(--line)}
+.row.isdone{border-left-color:transparent}
+.prio{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.prio.high{color:var(--stale)} .prio.med{color:var(--wait)} .prio.low{color:var(--faint)}
+.due{font-weight:500;color:var(--ink)}
+.due.soon{color:var(--wait)} .due.over{color:var(--danger)}
+.opt.on{background:var(--ink);color:var(--ground);border-color:var(--ink)}
+.controls input[type=date]{padding:5px 8px;font-size:13px;background:var(--surface)}
+form.add select,form.add input[type=date]{flex:0 0 auto}
+.stalebadge{color:var(--stale);background:var(--stale-soft);font-size:11px;font-weight:600;padding:1px 6px;border-radius:4px}
+
+.detail{padding:4px 14px 16px 14px;display:flex;flex-direction:column;gap:14px;background:var(--sunk);border-top:1px dashed var(--line)}
+.controls{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:10px}
+.controls .lbl{font-size:12px;color:var(--muted);margin-right:4px;text-transform:uppercase;letter-spacing:.06em}
+.controls .spacer{flex:1}
+.timeline{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;border-left:2px solid var(--line);padding-left:14px}
+.timeline li{position:relative;font-size:14px}
+.timeline li::before{content:"";position:absolute;left:-19px;top:7px;width:8px;height:8px;border-radius:50%;background:var(--faint)}
+.timeline li.ev::before{background:var(--accent)}
+.timeline time{font-family:var(--mono);font-size:12px;color:var(--muted);margin-right:8px}
+.timeline .ev-text{color:var(--muted);font-style:italic}
+.note-form{display:flex;gap:8px;align-items:flex-start}
+.note-form textarea{min-height:40px;flex:1;background:var(--surface)}
+.edit-row{display:flex;flex-wrap:wrap;gap:8px}
+.issue-edit{display:flex;flex-direction:column;gap:10px}
+.issue-edit .edit-row label.nothint{display:flex;align-items:center;gap:6px}
+.edit-row input{flex:1 1 200px;min-width:0;background:var(--surface);padding:6px 10px;font-size:14px}
+.cklist{display:flex;flex-direction:column;gap:6px}
+.ckitem{display:flex;align-items:center;gap:10px}
+.ckitem.skipped .ckitem-text{color:var(--muted);font-style:italic}
+.check.skip{border-style:dashed;border-color:var(--faint);color:var(--muted);font-size:14px;line-height:1;cursor:default}
+.skiptag{display:inline-block;margin-left:6px;padding:0 6px;border:1px dashed var(--faint);border-radius:4px;font-size:11px;font-style:normal;color:var(--muted);white-space:nowrap}
+.ckgrip{flex:0 0 auto;width:16px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--muted);font-size:15px;line-height:1;cursor:grab}
+.ckgrip:hover,.ckgrip:focus-visible{color:var(--ink)}
+.ckgrip:active{cursor:grabbing}
+.ckitem.dragging{opacity:.4}
+.ckitem.drop-before{box-shadow:0 -3px 0 -1px var(--accent)}
+.ckitem.drop-after{box-shadow:0 3px 0 -1px var(--accent)}
+.ckitem .check{width:22px;height:22px;flex:0 0 auto}
+.ckitem .check svg{width:13px;height:13px}
+.ckitem-text{flex:1;overflow-wrap:anywhere;font-size:14px}
+.ckitem.done .ckitem-text{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--faint)}
+.ckdel{background:transparent;border:0;color:var(--muted);font-size:15px;padding:4px;cursor:pointer;line-height:1}
+.ckdel:hover{color:var(--danger)}
+.ckadd{display:flex;flex-wrap:wrap;gap:8px}
+.ckadd input{flex:1 1 160px;min-width:0;background:var(--surface);padding:6px 10px;font-size:14px}
+.ckadd select{flex:0 0 auto;background:var(--surface);padding:6px 8px;font-size:13px}
+.ckcount{font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+.sechead{display:flex;align-items:center;gap:8px;width:100%;padding:7px 12px;background:var(--sb);border:0;border-left:4px solid var(--sc);border-radius:8px;color:var(--sc);font:inherit;text-align:left;cursor:pointer;transition:filter .15s}
+.sechead:hover{filter:brightness(.96)}
+.sechead .lbl{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--sc)}
+.sechead .ckcount{margin-left:auto;color:var(--sc);opacity:.9}
+.seccaret{flex:0 0 14px;font-size:12px;color:var(--sc)}
+.secbody{margin-top:8px}
+.sechwrap{display:flex;align-items:stretch;gap:6px}
+.sechwrap .sechead{flex:1;width:auto;min-width:0}
+.secrm{flex:0 0 32px;padding:0;border:0;border-radius:8px;background:var(--sb);color:var(--sc);font-size:13px;line-height:1;cursor:pointer;transition:filter .15s}
+.secrm:not(:disabled):hover{filter:brightness(.9)}
+.secrm:disabled{opacity:.35;cursor:not-allowed}
+.secrm i{transition:transform .2s}
+.secrm[data-secaddtoggle][aria-expanded="true"] i{transform:rotate(45deg)}
+.ib.add{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);min-width:32px;height:32px}
+.ib.add:hover{background:var(--accent);color:var(--accent-ink);filter:brightness(1.12)}
+.dedit input[type=date]{background:var(--surface);padding:6px 8px;font-size:13px}
+html.noicons .secrm i{display:none}
+html.noicons .secrm::after{content:attr(title);font-size:11px;white-space:nowrap}
+html.noicons .secrm{flex:0 0 auto;padding:0 8px}
+.secplus{display:inline-flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px;margin-left:auto}
+.secopts{display:inline-flex;flex-wrap:wrap;gap:6px}
+.secplusbtn{width:30px;height:30px;padding:0;font-size:18px;font-weight:600;line-height:1;border-radius:50%;background:var(--accent);color:var(--accent-ink);border-color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.secplusbtn:hover{background:var(--accent);filter:brightness(1.12)}
+.secopts .ghost{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);font-weight:600}
+.secopts .ghost:hover{background:var(--accent-soft);filter:brightness(.95)}
+.chtable .chgroup td:last-child{width:auto;text-align:left}
+.chgroup td{padding:0 8px;background:rgba(128,128,128,.08);border-bottom:1px solid var(--line)}
+.chgbtn{display:flex;align-items:center;gap:8px;width:100%;padding:5px 0;background:transparent;border:0;border-radius:0;color:var(--muted);font:inherit;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;text-align:left;cursor:pointer}
+.chgbtn:hover{color:var(--ink)}
+.chgbtn .ckcount{margin-left:auto}
+.chgcaret{flex:0 0 14px}
+.tghead{background:var(--grp-bg);border-left:5px solid var(--chip-on);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.tghead:first-child{border-top:0}
+.tgbtn{display:flex;align-items:center;gap:8px;width:100%;padding:9px 14px;background:transparent;border:0;border-radius:0;color:var(--ink);font:inherit;font-family:var(--display);font-size:15px;font-weight:700;text-align:left;cursor:pointer}
+.tgbtn:hover{filter:brightness(.96)}
+.tgbtn .ckcount{margin-left:auto;font-weight:400}
+.tgbody .row:first-child{border-top:0}
+.sec-checklist{--sc:var(--done);--sb:var(--done-soft)}
+.sec-db{--sc:var(--prog);--sb:var(--prog-soft)}
+.sec-code{--sc:var(--wait);--sb:var(--wait-soft)}
+.sec-bugs{--sc:var(--stale);--sb:var(--stale-soft)}
+.bgmain{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:0;border:0;border-radius:6px;background:transparent;color:inherit;font:inherit;text-align:left}
+.bgmain:hover{background:var(--hover)}
+.bgnote{font-size:12.5px;color:var(--muted);font-style:italic}
+.tg-gray{--tc:#6b7280}.tg-blue{--tc:#2563eb}.tg-green{--tc:#16a34a}.tg-amber{--tc:#d97706}
+.tg-red{--tc:#dc2626}.tg-purple{--tc:#7c3aed}.tg-pink{--tc:#db2777}.tg-teal{--tc:#0d9488}
+.tags{display:flex;flex-wrap:wrap;gap:4px}
+.tag{display:inline-flex;align-items:center;font-size:11.5px;font-weight:600;line-height:1.5;border-radius:999px;padding:0 9px;white-space:nowrap;background:color-mix(in srgb, var(--tc) 18%, var(--surface));color:color-mix(in srgb, var(--tc) 75%, var(--ink));border:1px solid color-mix(in srgb, var(--tc) 35%, transparent)}
+.tag button{border:0;background:transparent;color:inherit;font:inherit;padding:0;cursor:pointer}
+.tag .tagname:hover{text-decoration:underline}
+.tag .tagx{margin-left:5px;opacity:.7;font-size:14px;line-height:1}
+.tag .tagx:hover{opacity:1}
+.tagrow{align-items:center}
+.attrow{align-items:center;border-radius:8px;transition:background .15s}
+.attrow.dropping{background:var(--accent-soft);outline:2px dashed var(--accent);outline-offset:2px}
+.att{display:inline-flex;align-items:center;gap:8px;max-width:260px;padding:4px 8px 4px 4px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.att img{display:block;width:44px;height:44px;object-fit:cover;border-radius:5px}
+.attpdf{display:grid;place-items:center;width:44px;height:44px;border-radius:5px;background:var(--stale-soft);color:var(--stale);font-size:20px}
+.attname{display:flex;flex-direction:column;min-width:0;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.attname small{color:var(--muted);font-size:11px}
+.att .tagx{border:0;background:transparent;color:var(--muted);font-size:16px;line-height:1;padding:0 2px}
+.att .tagx:hover{color:var(--danger)}
+.tagadd input{padding:3px 10px;font-size:12.5px;width:170px;border-radius:999px}
+.swatchsm{width:22px;height:22px;padding:0;border-radius:50%;border:2px solid transparent;background:var(--tc);cursor:pointer}
+.swatchsm.on{border-color:var(--ink)}
+.bgdetail{margin:0 0 8px 56px;padding:10px 12px;display:flex;flex-direction:column;gap:10px;background:var(--sunk);border-radius:8px}
+.ckitem.done .pill{text-decoration:none}
+.sec-log{--sc:var(--todo);--sb:var(--todo-soft)}
+.gscroll{overflow:auto;max-height:560px;background:var(--surface);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.gin{--dw:18px;--gl:690px;--wkend:rgba(128,128,128,.10);min-width:max-content}
+.ghdr{position:sticky;top:0;z-index:4}
+.grow{display:flex;height:34px;min-width:max-content;border-bottom:1px solid var(--line)}
+.grow.gchild{height:28px}
+.ghdr .grow{height:24px;background:var(--sunk)}
+.gleft{position:sticky;left:0;z-index:3;flex:0 0 var(--gl);width:var(--gl);display:grid;grid-template-columns:360px 126px 104px 52px 48px;align-items:center;background:var(--surface);border-right:1px solid var(--line);font-size:13px}
+.ghdr .gleft{background:var(--sunk);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.gleft>span{padding:0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.gleft>.gname{display:flex;align-items:center;gap:4px}
+.gcaret{flex:0 0 18px;width:18px;height:18px;padding:0;border:0;background:transparent;color:var(--muted);font-size:12px;line-height:1}
+.gtitle{overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.gchild .gname{padding-left:24px}
+.gchild .gtitle{font-weight:400;color:var(--muted)}
+.gcell{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.gdate{width:100%;padding:2px 4px;font-size:12px;background:var(--ground)}
+.gtl{position:relative;flex:0 0 auto;background-image:repeating-linear-gradient(90deg,transparent 0,transparent calc(var(--dw)*5),var(--wkend) calc(var(--dw)*5),var(--wkend) calc(var(--dw)*7))}
+.ghdr .gtl{background-image:none;display:flex}
+.grow.ggroup{height:34px;background:var(--grp-bg)}
+.ggroup .gleft{grid-template-columns:1fr;background:var(--grp-bg);border-left:5px solid var(--chip-on)}
+.ggroup .gtl{background-image:none}
+.gtbtn{display:flex;align-items:center;gap:8px;width:100%;padding:0 10px;height:100%;background:transparent;border:0;border-radius:0;color:var(--ink);font:inherit;font-family:var(--display);font-size:14px;font-weight:700;text-align:left;cursor:pointer}
+.gtbtn .ckcount{margin-left:auto;font-weight:400}
+.gbar.summ{top:11px;height:9px;background:var(--line);border:1px solid var(--muted)}
+.gbar.summ i{background:var(--muted)}
+.gpct{top:8px}
+.grow.gsep{height:26px;background:var(--sunk)}
+.gsep .gleft{grid-template-columns:1fr;background:var(--sunk);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.gsep .gtl{background-image:none}
+.gmon{flex:0 0 auto;font-size:11px;font-weight:600;padding:0 6px;border-left:1px solid var(--line);overflow:hidden;white-space:nowrap;line-height:24px;color:var(--muted)}
+.gday{flex:0 0 var(--dw);width:var(--dw);text-align:center;font-size:10px;line-height:24px;color:var(--muted)}
+.gday.wk{background:var(--wkend)}
+.gday.td{color:var(--stale);font-weight:700}
+.gbar{position:absolute;top:8px;height:16px;border-radius:4px;background:var(--prog-soft);border:1px solid var(--prog);overflow:hidden}
+.gbar i{display:block;height:100%;background:var(--prog)}
+.gbar.full{background:var(--done-soft);border-color:var(--done)}
+.gbar.full i{background:var(--done)}
+.gbar.item{top:9px;height:10px;background:var(--done);border-color:var(--done)}
+.gbar.item.open{background:transparent;border:1px dashed var(--prog)}
+.gbar.bug{top:9px;height:10px;background:var(--stale);border-color:var(--stale)}
+.gbar.bug.open{background:transparent;border:1px dashed var(--stale)}
+.gchild .pill{font-size:10px;padding:1px 6px;margin-right:6px;vertical-align:1px}
+.gpct{position:absolute;top:8px;font-family:var(--mono);font-size:11px;line-height:16px;color:var(--muted);white-space:nowrap}
+.gtoday{position:absolute;top:0;bottom:0;width:2px;background:var(--stale);opacity:.5}
+.ghint{padding:8px 14px;margin:0}
+.systag{display:inline-block;margin-right:8px;font-size:11.5px;font-weight:600;letter-spacing:.03em;color:var(--accent);background:var(--accent-soft);padding:1px 8px;border-radius:5px;vertical-align:1px}
+.ckprog{--bc:var(--stale);--bs:var(--stale-soft);display:flex;align-items:center;gap:10px;max-width:400px;margin-top:9px}
+.ckprog[data-lvl="mid"]{--bc:var(--wait);--bs:var(--wait-soft)}
+.ckprog[data-lvl="high"],.ckprog[data-lvl="full"]{--bc:var(--done);--bs:var(--done-soft)}
+.ckbar{position:relative;flex:1;height:12px;background:var(--sunk);border:1px solid var(--line);border-radius:999px;overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.18)}
+.ckbar i{position:relative;display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--bc),color-mix(in srgb,var(--bc) 62%,#fff));box-shadow:0 0 8px color-mix(in srgb,var(--bc) 55%,transparent);transition:width .5s ease}
+.ckbar i::after{content:"";position:absolute;left:4px;right:4px;top:2px;height:3px;border-radius:999px;background:rgba(255,255,255,.35)}
+.ckpct{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;min-width:54px;justify-content:center;padding:2px 10px;border-radius:999px;background:var(--bs);color:var(--bc);font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.ckpct i{font-size:11px}
+.typetag{flex:0 0 auto;font-size:11px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);background:var(--sunk);padding:2px 7px;border-radius:5px;white-space:nowrap}
+.chtable{width:100%;border-collapse:collapse;font-size:13.5px}
+.chtable th{text-align:left;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:5px 8px;border-bottom:1px solid var(--line)}
+.chtable td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.chtable tr:last-child td{border-bottom:0}
+.chtable td.chdetail{color:var(--muted)}
+.chtable td:last-child{width:1%;white-space:nowrap;text-align:right}
+.chtable td:last-child .ckdel{padding:2px}
+.chwrap{overflow-x:auto}
+.chtable th:nth-child(1),.chtable td:nth-child(1){width:1%;white-space:nowrap}
+.chtable th:nth-child(2),.chtable td:nth-child(2){width:1%;min-width:240px;white-space:nowrap}
+.chtable .chgroup td{width:auto}
+.chtable td input{width:100%;min-width:180px}
+
+/* daily items */
+.daily{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.daily-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:12px 14px}
+.daily-head h2{font-family:var(--display);font-size:20px;margin:0;line-height:1.2}
+.daily-head .count{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.daily-head .count b{color:var(--done);font-weight:500}
+.meter{height:4px;background:var(--chip-on)}
+.meter i{display:block;height:100%;background:color-mix(in srgb, var(--chip-on) 45%, var(--panel));transition:width .3s}
+.drow{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px 14px;border-top:1px solid var(--line)}
+.mrow{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:10px 14px;border-top:1px solid var(--line)}
+.mrow:first-child{border-top:0}
+.mrow.past{opacity:.65}
+.mrow .meta .pill{padding:2px 7px}
+.drow.off{opacity:.6}
+.check{width:28px;height:28px;border-radius:8px;border:2px solid var(--faint);background:var(--surface);display:grid;place-items:center;padding:0;color:transparent}
+.check:hover{border-color:var(--done)}
+.check.on{background:var(--done);border-color:var(--done);color:var(--surface)}
+/* tick box for filters: same look as the daily-item tick, coloured from your background colour */
+.cbxlbl{display:inline-flex;align-items:center;gap:7px;margin-right:6px;font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap;cursor:pointer}
+.cbx{appearance:none;-webkit-appearance:none;width:22px;height:22px;margin:0;padding:0;border-radius:6px;border:2px solid var(--faint);background:var(--surface);display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
+.cbx:hover{border-color:var(--chip-on)}
+.cbx:checked{background:var(--chip-on);border-color:var(--chip-on)}
+.cbx:checked::after{content:"";width:5px;height:10px;margin-top:-2px;border:solid var(--chip-on-ink);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.cbx:focus-visible{outline:2px solid var(--chip-on);outline-offset:2px}
+.cbxlbl:has(.cbx:checked){color:var(--ink)}
+.drow .check:hover{border-color:var(--chip-on)}
+.drow .check.on{background:var(--chip-on);border-color:var(--chip-on);color:var(--chip-on-ink)}   /* daily items: ticked box matches the selected filter button / header bar */
+.check svg{width:16px;height:16px}
+.check:disabled{cursor:default;border-style:dashed}
+.drow.isdone .title{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--faint)}
+.remtime{font-family:var(--mono);font-size:12px}
+.remtime.late{color:var(--danger);font-weight:500}
+.streak{color:var(--done);font-weight:600}
+.dots{display:flex;gap:3px;align-items:center}
+.dot{width:24px;height:24px;border-radius:5px;border:1px solid var(--line);background:transparent;font-size:10.5px;font-family:var(--mono);color:var(--muted);padding:0;display:grid;place-items:center}
+.dot.on{background:var(--done-soft);border-color:var(--done);color:var(--done);font-weight:600}
+.dot.miss{border-color:var(--stale);color:var(--stale)}
+.dot.na{border-style:dashed;cursor:default;opacity:.5}
+.dot.today{box-shadow:0 0 0 2px var(--ink)}
+.dside{display:flex;align-items:center;gap:8px}
+.ledit{background:transparent;border:0;color:var(--muted);font-size:12.5px;text-decoration:underline;padding:4px}
+.dedit{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;background:var(--sunk);border-radius:8px}
+.dedit input[type=text]{flex:1 1 200px;min-width:0;background:var(--surface);padding:6px 10px;font-size:14px}
+.dedit select,.dedit input[type=time]{background:var(--surface);padding:6px 8px;font-size:13px}
+form.dadd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;background:var(--sunk);border-top:1px solid var(--line)}
+form.dadd input[type=text]{flex:1 1 220px;min-width:0;background:var(--surface)}
+form.dadd select,form.dadd input[type=time]{background:var(--surface)}
+form.dadd label{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.nothint{font-size:12.5px;color:var(--muted)}
+.remind{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:10px;background:var(--wait-soft);border:1px solid var(--wait)}
+.remind h3{margin:0;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--wait)}
+.remind-item{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.remind-item .t{flex:1 1 200px;font-weight:500}
+.remind-item .remtime{color:var(--wait)}
+@media (max-width:560px){ .drow{grid-template-columns:auto 1fr} .dside{grid-column:1/-1;justify-content:space-between} }
+
+.empty{padding:36px 20px;text-align:center;color:var(--muted)}
+.empty strong{display:block;color:var(--ink);font-family:var(--display);font-size:19px;margin-bottom:4px}
+.notice{font-size:13px;padding:9px 12px;border-radius:8px;background:var(--wait-soft);color:var(--wait)}
+.foot{font-size:12.5px;color:var(--muted)}
+@media (max-width:520px){
+  .head{grid-template-columns:1fr auto}
+  .head .pill{grid-column:1/-1;justify-self:start}
+  h1{font-size:28px}
+}
+@media (prefers-reduced-motion:no-preference){.detail{animation:open .15s ease-out}@keyframes open{from{opacity:.4}to{opacity:1}}}
+</style>
+<script>
+// Box background colour: you pick a base colour; the page shows a soft tint of it (light mode) or a dark tint (dark mode).
+window.ttMix = function(a, b, t){   // t = share of colour a
+  var out = "#";
+  for (var i = 1; i < 7; i += 2){
+    var v = Math.round(parseInt(a.substr(i, 2), 16) * t + parseInt(b.substr(i, 2), 16) * (1 - t));
+    out += (v < 16 ? "0" : "") + v.toString(16);
+  }
+  return out;
+};
+window.ttPanel = function(base){
+  var s = document.documentElement.style;
+  if (!/^#[0-9a-f]{6}$/i.test(base || "")){ s.removeProperty("--panel-l"); s.removeProperty("--panel-d"); s.removeProperty("--chip-on-l"); s.removeProperty("--chip-on-d"); s.removeProperty("--hover-l"); s.removeProperty("--hover-d"); s.removeProperty("--sunk-l"); s.removeProperty("--sunk-d"); return; }
+  var pl = window.ttMix(base, "#ffffff", 0.2), pd = window.ttMix(base, "#101615", 0.18);
+  s.setProperty("--panel-l", pl);
+  s.setProperty("--panel-d", pd);
+  s.setProperty("--hover-l", window.ttMix(pl, "#000000", 0.92));   // hover: a slightly darker shade of your colour (lighter in dark mode)
+  s.setProperty("--hover-d", window.ttMix(pd, "#ffffff", 0.9));
+  s.setProperty("--sunk-l", window.ttMix(base, "#ffffff", 0.12));   // expanded task / issue panels, add forms, Gantt headers: a pale tint of your colour
+  s.setProperty("--sunk-d", window.ttMix(base, "#101615", 0.12));
+  s.setProperty("--chip-on-l", window.ttMix(base, "#000000", 0.5));   // selected filter buttons: a darker shade of your colour
+  s.setProperty("--chip-on-d", window.ttMix(base, "#ffffff", 0.5));   // (lighter in dark mode so it still stands out)
+};
+try { window.ttPanel(JSON.parse(localStorage.getItem("ttE.panelBase") || "null")); } catch (e) {}
+// Page font: a saved choice replaces the body and heading fonts (numbers and times keep their monospace font).
+try {
+  var fo = JSON.parse(localStorage.getItem("ttE.font") || "null");
+  if (fo && typeof fo.css === "string" && /^[\w\s"',.\-]+$/.test(fo.css)){
+    document.documentElement.style.setProperty("--body", fo.css);
+    document.documentElement.style.setProperty("--display", fo.css);
+    if (typeof fo.gurl === "string" && /^https:\/\/fonts\.googleapis\.com\//.test(fo.gurl)){
+      var fl = document.createElement("link"); fl.rel = "stylesheet"; fl.href = fo.gurl; document.head.appendChild(fl);
+    }
+  }
+} catch (e) {}
+// Light / dark page theme: a saved choice wins; with none saved the page follows the computer's setting.
+try { var th = JSON.parse(localStorage.getItem("ttE.theme") || "null"); if (th === "dark" || th === "light") document.documentElement.setAttribute("data-theme", th); } catch (e) {}
+</script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="hleft">
+      <div class="titlerow">
+        <h1>Task Tally</h1>
+        <div class="hicons">
+          <button type="button" class="ib" id="modeBtn" title="Theme: switch to dark" aria-label="Switch between light and dark theme"><i class="fa-solid fa-palette"></i></button>
+          <div class="themewrap">
+            <button type="button" class="ib" id="themeBtn" title="Background colour" aria-label="Background colour" aria-haspopup="true" aria-expanded="false"><i class="fa-solid fa-tint"></i></button>
+            <div class="thememenu" id="themeMenu" hidden>
+              <div class="themehead">Pick a colour for the boxes</div>
+              <div class="swatches" id="swatches"></div>
+              <label class="themecustom">Or choose any colour <input type="color" id="themeCustom" value="#e6c98a" aria-label="Custom background colour"></label>
+              <p class="nothint" style="margin:0">Any colour you pick is shown as a soft tint, so text stays easy to read.</p>
+            </div>
+          </div>
+          <div class="fontwrap">
+            <button type="button" class="ib" id="fontBtn" title="Font" aria-label="Page font" aria-haspopup="true" aria-expanded="false"><i class="fa-solid fa-font"></i></button>
+            <div class="thememenu fontmenu" id="fontMenu" hidden>
+              <div class="themehead">Choose the page font</div>
+              <div class="fontlist" id="fontList"></div>
+              <div class="fontcustom">
+                <label for="fontCustom" class="nothint">Or type a font installed on your computer</label>
+                <div class="fontcustomrow"><input type="text" id="fontCustom" placeholder="e.g. Calibri, Cambria, Candara" autocomplete="off" spellcheck="false"><button type="button" class="ghost" id="fontApply">Use</button></div>
+                <p class="nothint" id="fontNote" style="margin:0">Fonts marked ↓ download from Google Fonts (needs internet). The rest are already on your computer.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="sub">Log every small task and daily routine. See how long each one has been open.</p>
+    </div>
+    <div class="datebadge"><span class="dateicon"><i class="fa-regular fa-calendar-days" aria-hidden="true"></i></span><span class="datetext" id="today"></span></div>
+  </header>
+
+  <div class="notice" id="notice" hidden></div>
+  <div class="filebar" id="filebar" hidden>
+    <p id="filebarText"></p>
+    <button class="btn" type="button" id="btnReconnect" hidden>Reconnect</button>
+    <button class="btn" type="button" id="btnOpenFile" hidden>Open tasks file</button>
+    <button class="ghost" type="button" id="btnNewFile" hidden>Create new file</button>
+  </div>
+
+  <section class="remind" id="remind" hidden aria-live="assertive"></section>
+
+  <section class="daily" aria-labelledby="dailyTitle">
+    <div class="daily-head">
+      <div>
+        <h2 id="dailyTitle">Daily items</h2>
+        <span class="count" id="dailyCount"></span>
+      </div>
+      <div class="hbtns">
+        <span class="nothint" id="notifyHint"></span>
+        <button type="button" class="addbtn" data-addtoggle="dailyForm" aria-expanded="false" title="Add daily item" aria-label="Add a daily item"><i class="fa-solid fa-plus"></i></button>
+        <button class="gbtn gb-slate sectog" type="button" data-sectoggle="dailyBody" aria-expanded="true" title="Hide section" aria-label="Hide section"><i class="fa-solid fa-chevron-up"></i></button>
+      </div>
+    </div>
+    <div class="meter"><i id="dailyMeter" style="width:0"></i></div>
+    <div id="dailyBody">
+    <div id="dailyList"></div>
+    <form class="dadd" id="dailyForm" autocomplete="off" hidden>
+      <input type="text" id="dTitle" placeholder="Something you do every day, e.g. Check EDCN pending approvals" aria-label="Daily item" required>
+      <select id="dRepeat" aria-label="Repeat">
+        <option value="weekdays">Weekdays (Mon–Fri)</option>
+        <option value="daily">Every day</option>
+      </select>
+      <label for="dTime">Remind me at <input type="time" id="dTime"></label>
+      <button class="btn" type="submit"><i class="fa-solid fa-plus"></i> Add</button>
+    </form>
+    </div>
+  </section>
+
+  <section class="daily" aria-labelledby="meetingsTitle">
+    <div class="daily-head">
+      <div>
+        <h2 id="meetingsTitle">Meetings</h2>
+        <span class="count" id="meetingsCount"></span>
+      </div>
+      <div class="hbtns">
+        <button type="button" class="addbtn" data-addtoggle="meetingForm" aria-expanded="false" title="Add meeting" aria-label="Add a meeting"><i class="fa-solid fa-plus"></i></button>
+        <button class="gbtn gb-slate sectog" type="button" data-sectoggle="meetingsBody" aria-expanded="true" title="Hide section" aria-label="Hide section"><i class="fa-solid fa-chevron-up"></i></button>
+      </div>
+    </div>
+    <div class="meter"></div>
+    <div id="meetingsBody">
+    <div class="chips subbar fbar" id="meetingsFilterBar" role="group" aria-label="Filter meetings">
+      <button class="chip" type="button" data-mf="upcoming" aria-pressed="true">Upcoming</button>
+      <button class="chip" type="button" data-mf="past" aria-pressed="false">Past</button>
+      <button class="chip" type="button" data-mf="all" aria-pressed="false">All</button>
+    </div>
+    <div id="meetingsList"></div>
+    <form class="dadd" id="meetingForm" autocomplete="off" hidden>
+      <input type="text" id="mTitle" placeholder="Meeting title, e.g. Weekly IT sync" aria-label="Meeting title" required>
+      <select id="mType" aria-label="Schedule type">
+        <option value="weekly">Weekly</option>
+        <option value="once">One-time</option>
+      </select>
+      <select id="mDay" aria-label="Day of week">
+        <option value="0">Sunday</option>
+        <option value="1" selected>Monday</option>
+        <option value="2">Tuesday</option>
+        <option value="3">Wednesday</option>
+        <option value="4">Thursday</option>
+        <option value="5">Friday</option>
+        <option value="6">Saturday</option>
+      </select>
+      <input type="date" id="mDate" aria-label="Date" hidden>
+      <input type="time" id="mTime" aria-label="Time">
+      <input type="text" id="mNotes" placeholder="Notes (optional)" aria-label="Notes">
+      <button class="btn" type="submit"><i class="fa-solid fa-plus"></i> Add</button>
+    </form>
+    </div>
+  </section>
+
+  <section class="taskbox" aria-labelledby="tasksTitle">
+    <div class="daily-head">
+      <div>
+        <h2 id="tasksTitle">Tasks</h2>
+        <span class="count" id="tasksCount"></span>
+      </div>
+      <div class="hbtns">
+        <button type="button" class="addbtn" data-addtoggle="addForm" aria-expanded="false" title="Add task" aria-label="Add a task"><i class="fa-solid fa-plus"></i></button>
+        <button class="gbtn gb-slate sectog" type="button" data-sectoggle="tasksBody" aria-expanded="true" title="Hide section" aria-label="Hide section"><i class="fa-solid fa-chevron-up"></i></button>
+      </div>
+    </div>
+    <div class="meter"></div>
+    <div class="taskbody" id="tasksBody">
+    <section class="stats" aria-label="Summary">
+      <button class="stat st-open" data-jump="open" type="button"><span class="sticon"><i class="fa-solid fa-folder-open"></i></span><span class="sttext"><b id="stOpen">0</b><span>Open</span></span></button>
+      <button class="stat st-prog" data-jump="progress" type="button"><span class="sticon"><i class="fa-solid fa-bars-progress"></i></span><span class="sttext"><b id="stProg">0</b><span>In progress</span></span></button>
+      <button class="stat st-stale" data-jump="stale" type="button"><span class="sticon"><i class="fa-solid fa-hourglass-half"></i></span><span class="sttext"><b id="stStale">0</b><span>Untouched 3d+</span></span></button>
+      <button class="stat st-done" data-jump="done" type="button"><span class="sticon"><i class="fa-solid fa-circle-check"></i></span><span class="sttext"><b id="stDone">0</b><span>Done this week</span></span></button>
+    </section>
+
+    <form class="add" id="addForm" autocomplete="off" hidden>
+      <input id="newTitle" placeholder="What's the task? e.g. Fix EDCN approval email" aria-label="Task title" required>
+      <input id="newGroup" placeholder="Group, e.g. Project" aria-label="Group (Project, Side Task, …)" title="Group: Project, Enhancement, Side Task, or type your own" list="groupList" style="flex:0 1 170px">
+      <input id="newCat" placeholder="Category (optional)" aria-label="Category" list="catList">
+      <datalist id="catList"></datalist>
+      <datalist id="groupList"></datalist>
+      <select id="newPrio" aria-label="Priority">
+        <option value="high">High priority</option>
+        <option value="med" selected>Medium priority</option>
+        <option value="low">Low priority</option>
+      </select>
+      <input type="date" id="newDue" aria-label="Due date (optional)" title="Due date (optional)">
+      <button class="btn" type="submit"><i class="fa-solid fa-plus"></i> Add</button>
+    </form>
+
+    <div class="bar">
+      <div class="chips" role="group" aria-label="Filter" style="flex:1 1 380px">
+        <button class="chip" type="button" data-f="open" aria-pressed="true">Open</button>
+        <button class="chip" type="button" data-f="high" aria-pressed="false">High priority</button>
+        <button class="chip" type="button" data-f="todo" aria-pressed="false">To do</button>
+        <button class="chip" type="button" data-f="progress" aria-pressed="false">In progress</button>
+        <button class="chip" type="button" data-f="waiting" aria-pressed="false">Waiting</button>
+        <button class="chip" type="button" data-f="done" aria-pressed="false">Done</button>
+        <button class="chip" type="button" data-f="all" aria-pressed="false">All</button>
+      </div>
+      <div class="chips issuetools">
+        <select id="sort" class="sortsel" aria-label="Sort">
+          <option value="priority">Priority, then due date</option>
+          <option value="due">Due date</option>
+          <option value="oldest">Oldest first</option>
+          <option value="newest">Newest first</option>
+          <option value="touched">Least recently updated</option>
+        </select>
+        <input type="search" id="search" placeholder="Search tasks" aria-label="Search tasks">
+      </div>
+    </div>
+
+    <section class="list" id="list" aria-live="polite"></section>
+    </div>
+  </section>
+
+  <section class="daily" aria-labelledby="ganttTitle">
+    <div class="daily-head">
+      <div>
+        <h2 id="ganttTitle">Gantt chart</h2>
+        <span class="count" id="ganttCount"></span>
+      </div>
+      <div class="chips" style="align-items:center">
+        <button class="gbtn gb-blue" type="button" id="ganttExpand">Expand all</button>
+        <button class="gbtn gb-green" type="button" id="ganttExport">Export to Excel</button>
+        <button class="gbtn gb-slate sectog" type="button" id="ganttToggle" aria-expanded="true" title="Hide section" aria-label="Hide section"><i class="fa-solid fa-chevron-up"></i></button>
+      </div>
+    </div>
+    <div class="meter"></div>
+    <div id="ganttBody">
+      <div class="gscroll" id="ganttScroll"></div>
+      <p class="nothint ghint">Built from each task's checklist. Begin date is set the first time you tick an item (change it in the Begin date column if the work started earlier; clear it to put a task in the queue: no days are counted for it, but its ticks are still recorded). End date is your latest tick. Days count Mon–Fri. Task Done % is the checklist percentage.</p>
+    </div>
+  </section>
+
+  <section class="daily" aria-labelledby="issuesTitle">
+    <div class="daily-head">
+      <div>
+        <h2 id="issuesTitle">Issues</h2>
+        <span class="count" id="issuesCount"></span>
+      </div>
+      <div class="hbtns">
+        <button type="button" class="addbtn" data-addtoggle="issueForm" aria-expanded="false" title="Add issue" aria-label="Add an issue"><i class="fa-solid fa-plus"></i></button>
+        <button class="gbtn gb-slate sectog" type="button" data-sectoggle="issuesBody" aria-expanded="true" title="Hide section" aria-label="Hide section"><i class="fa-solid fa-chevron-up"></i></button>
+      </div>
+    </div>
+    <div class="meter"></div>
+    <div id="issuesBody">
+    <div class="bar subbar fbar">
+      <div class="chips" id="issuesFilterBar" role="group" aria-label="Filter issues" style="flex:1 1 380px">
+        <button class="chip" type="button" data-if="open" aria-pressed="true">Open</button>
+        <button class="chip" type="button" data-if="progress" aria-pressed="false">In Progress</button>
+        <button class="chip" type="button" data-if="hold" aria-pressed="false">On Hold</button>
+        <button class="chip" type="button" data-if="fixed" aria-pressed="false">Fixed</button>
+        <button class="chip" type="button" data-if="closed" aria-pressed="false">Closed</button>
+        <button class="chip" type="button" data-if="all" aria-pressed="false">All</button>
+      </div>
+      <div class="chips issuetools">
+        <label class="cbxlbl"><input type="checkbox" id="issueNoReq" class="cbx"> No requester</label>
+        <select id="issueSystemFilter" class="sortsel" aria-label="Filter by system"></select>
+        <input type="date" id="issueDate" class="sortsel" aria-label="Show issues raised on this date" title="Show issues raised on this date">
+        <button type="button" class="ib sm" id="issueDateClear" hidden title="Clear date" aria-label="Clear date filter"><i class="fa-solid fa-xmark"></i></button>
+        <input type="search" id="issueSearch" placeholder="Search issues" aria-label="Search issues">
+      </div>
+    </div>
+    <div id="issuesList"></div>
+    <datalist id="sysList"></datalist>
+    <datalist id="issueTagList"></datalist>
+    <datalist id="reqList"></datalist>
+    <form class="dadd" id="issueForm" autocomplete="off" hidden>
+      <input type="text" id="iSystem" list="sysList" placeholder="System, e.g. ICRF" aria-label="System" style="flex:0 1 170px">
+      <input type="text" id="iIssue" placeholder="Describe the issue, e.g. Incorrect data" aria-label="Issue description" required>
+      <input type="text" id="iRequester" list="reqList" placeholder="Requested by" aria-label="Requested by (who raised it)" style="flex:0 1 160px">
+      <label class="nothint" for="iRaised">Raised <input type="date" id="iRaised"> <input type="time" id="iRaisedTime" aria-label="Raised time (optional, defaults to now)" title="Raised time (optional, defaults to now)"></label>
+      <button class="btn" type="submit"><i class="fa-solid fa-plus"></i> Add</button>
+    </form>
+    </div>
+  </section>
+
+  <div class="footrow">
+    <p class="foot" id="foot"></p>
+    <div class="chips">
+      <button class="ghost" type="button" id="btnExportTasksCsv">Export tasks to Excel</button>
+      <button class="ghost" type="button" id="btnExportIssuesCsv">Export issues to Excel</button>
+      <button class="ghost" type="button" id="btnExport">Download backup</button>
+      <button class="ghost" type="button" id="btnImport">Restore from backup</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const STATUS = {
+    todo:{label:"To do"}, progress:{label:"In progress"},
+    waiting:{label:"Waiting"}, done:{label:"Done"}
+  };
+  const PRIO = { high:{label:"High", rank:0}, med:{label:"Medium", rank:1}, low:{label:"Low", rank:2} };
+  const prioOf = t => PRIO[t.priority] ? t.priority : "med";
+  const STALE_MS = 3*864e5;
+  function ymd(offsetDays){ const d = new Date(); d.setDate(d.getDate()+offsetDays);
+    return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+  function dayDiff(due){ // whole days from today to the due date (negative = overdue)
+    const [y,m,d] = due.split("-").map(Number); const a = new Date(y,m-1,d), t = new Date(); t.setHours(0,0,0,0);
+    return Math.round((a - t)/864e5); }
+  function dueLabel(due){
+    const n = dayDiff(due);
+    if (n < 0) return {text:"Overdue " + (-n) + "d", cls:"over"};
+    if (n === 0) return {text:"Due today", cls:"over"};
+    if (n === 1) return {text:"Due tomorrow", cls:"soon"};
+    const [y,m,d] = due.split("-").map(Number);
+    return {text:"Due " + new Date(y,m-1,d).toLocaleDateString(undefined,{weekday:"short", day:"numeric", month:"short"}), cls:""};
+  }
+  let tasks = [];            // [{id, ...data}]
+  let dailies = [];          // [{id, title, repeat, remindAt, createdAt, updatedAt, done:{"YYYY-MM-DD": ts}}]
+  let issues = [];           // [{id, issue, status, raisedDate, completeDate, verifyBy, verifyDate, remark, changesImplementedDate, createdAt, updatedAt}]
+  let meetings = [];         // [{id, title, type:"weekly"|"once", day, date, time, notes, createdAt, updatedAt}]
+  let dEditId = null, dArmed = null;
+  let issueOpenId = null, issueArmed = null;
+  let mArmed = null;
+  let issueFilter = "open", meetingFilter = "upcoming";
+  let issueQuery = "", issueSystem = "", issueNoReq = false, issueDate = "", issueFilterBeforeDate = null;
+  const NOSYS = "__none__";
+  let fileHandle = null, fileOk = false, lastSaved = null;
+  const fsSupported = "showOpenFilePicker" in window;
+  let filter = "open", query = "", openId = null, armedDelete = null;
+  let ckEditKey = null, chEditKey = null;
+  const drafts = {};
+
+  const $ = s => document.querySelector(s);
+  const store = {
+    get(k,d){ try{ const v = localStorage.getItem(k); return v==null?d:JSON.parse(v);}catch(e){return d;} },
+    set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+  };
+  filter = store.get("ttE.filter","open");
+  if (filter === "due") filter = "open";   // the "Due by tomorrow" button was removed
+  $("#sort").value = store.get("ttE.sort","priority");
+  if (!$("#sort").value) $("#sort").value = "priority";
+  issueFilter = store.get("ttE.issueFilter","open");
+  meetingFilter = store.get("ttE.meetingFilter","upcoming");
+
+  // ---------- time helpers ----------
+  function dur(ms){
+    ms = Math.max(0, ms);
+    const m = Math.floor(ms/6e4), h = Math.floor(m/60), d = Math.floor(h/24);
+    if (d >= 1) return d + "d " + (h%24) + "h";
+    if (h >= 1) return h + "h " + (m%60) + "m";
+    return m + "m";
+  }
+  function ago(ts){ const ms = Date.now()-ts; return ms < 6e4 ? "just now" : dur(ms).split(" ")[0] + " ago"; }
+  // Aging counts working time only: Mon–Fri, 7:00 AM–6:00 PM. One "d" is one working day (11h).
+  const WORK_START = 7, WORK_END = 18, WORK_DAY_MIN = (WORK_END - WORK_START) * 60;
+  const AGING_TIP = "Working time only: Mon–Fri, 7:00 AM–6:00 PM (1d = 11h)";
+  function workMinutes(from, to){
+    if (!(to > from)) return 0;
+    let total = 0;
+    const d = new Date(from); d.setHours(0,0,0,0);
+    while (d.getTime() < to){
+      const w = d.getDay();
+      if (w > 0 && w < 6){
+        const s = new Date(d); s.setHours(WORK_START,0,0,0);
+        const e = new Date(d); e.setHours(WORK_END,0,0,0);
+        const a = Math.max(s.getTime(), from), b = Math.min(e.getTime(), to);
+        if (b > a) total += b - a;
+      }
+      d.setDate(d.getDate() + 1);
+    }
+    return Math.round(total / 6e4);
+  }
+  function wdur(from, to){
+    const m = workMinutes(from, to), d = Math.floor(m / WORK_DAY_MIN), rem = m % WORK_DAY_MIN, h = Math.floor(rem / 60);
+    if (d >= 1) return d + "d " + h + "h";
+    if (h >= 1) return h + "h " + (rem % 60) + "m";
+    return rem + "m";
+  }
+  function fmtDate(ts){
+    const d = new Date(ts);
+    return d.toLocaleDateString(undefined,{day:"numeric",month:"short"}) + " " +
+           d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
+  }
+  function isStale(t){ return t.status !== "done" && Date.now() - (t.updatedAt||t.createdAt) > STALE_MS; }
+  function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+  // Icon buttons: ibtn("pen-to-square", "Edit", 'data-x="1"', "edit") -> <button class="ib edit" title="Edit">…</button>
+  const ic = name => `<i class="fa-solid fa-${name}" aria-hidden="true"></i>`;
+  const ibtn = (icon, title, attrs, cls) => `<button type="button" class="ib${cls ? " " + cls : ""}" title="${esc(title)}" aria-label="${esc(title)}" ${attrs || ""}>${ic(icon)}</button>`;
+  // Delete buttons ask twice; the second state shows a short "Confirm".
+  const delBtn = (attrs, armed, title) => armed
+    ? `<button type="button" class="ib del armed" title="Click again to delete" aria-label="Click again to confirm delete" ${attrs}>${ic("trash-can")}<span class="ibtxt">Confirm</span></button>`
+    : ibtn("trash-can", title || "Delete", attrs, "del");
+  const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ({1:"st", 2:"nd", 3:"rd"}[n % 10] || "th"));
+
+  // ---------- persistence ----------
+  // Tasks are saved to a tasks.json file on this PC (Edge/Chrome), with a copy in this browser as a safety net.
+  const idb = {
+    open(){ return new Promise((res, rej) => { const r = indexedDB.open("task-tally-empty", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
+    async get(k){ try { const d = await this.open(); return await new Promise(res => { const q = d.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(undefined); }); } catch(e){ return undefined; } },
+    async set(k, v){ try { const d = await this.open(); d.transaction("kv","readwrite").objectStore("kv").put(v, k); } catch(e){} },
+    async del(k){ try { const d = await this.open(); d.transaction("kv","readwrite").objectStore("kv").delete(k); } catch(e){} }
+  };
+  // ---------- attachments (files on issues): kept in IndexedDB here, and packed into backups / the saved file as data URLs ----------
+  const ATT_MAX = 5 * 1024 * 1024;
+  const attStore = new Map();   // id -> {name, type, blob}
+  const attUrls = new Map();    // id -> object URL, for showing and opening the file
+  const attB64 = new Map();     // id -> data URL, cached so each save doesn't re-encode every file
+  const blobToDataURL = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
+  const dataURLToBlob = u => {
+    const [h, d] = u.split(","), mime = (h.match(/^data:([^;,]+)/) || [])[1] || "application/octet-stream";
+    const bin = atob(d), arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], {type: mime});
+  };
+  const attUrl = id => { if (!attUrls.has(id) && attStore.has(id)) attUrls.set(id, URL.createObjectURL(attStore.get(id).blob)); return attUrls.get(id); };
+  const attIds = () => new Set(issues.flatMap(i => (i.attachments || []).map(a => a.id)));
+  async function attachmentsPayload(){
+    const out = {};
+    for (const id of attIds()){
+      const rec = attStore.get(id); if (!rec) continue;
+      if (!attB64.has(id)) attB64.set(id, await blobToDataURL(rec.blob));
+      out[id] = {name: rec.name, type: rec.type, data: attB64.get(id)};
+    }
+    return out;
+  }
+  async function importAttachments(map){
+    for (const [id, a] of Object.entries(map || {})){
+      if (attStore.has(id) || !a || typeof a.data !== "string" || !a.data.startsWith("data:")) continue;
+      try { const rec = {name: String(a.name || "file"), type: String(a.type || ""), blob: dataURLToBlob(a.data)}; attStore.set(id, rec); attB64.set(id, a.data); await idb.set("att:" + id, rec); } catch(e){}
+    }
+  }
+  async function loadAttachments(){
+    let any = false;
+    for (const id of attIds()){ if (attStore.has(id)) continue; const rec = await idb.get("att:" + id); if (rec && rec.blob){ attStore.set(id, rec); any = true; } }
+    if (any) renderIssues();
+  }
+  function pruneAttachments(){   // forget files no issue refers to any more
+    const keep = attIds();
+    for (const id of [...attStore.keys()]) if (!keep.has(id)){
+      attStore.delete(id); attB64.delete(id); idb.del("att:" + id);
+      if (attUrls.has(id)){ URL.revokeObjectURL(attUrls.get(id)); attUrls.delete(id); }
+    }
+  }
+  const payload = async () => JSON.stringify({app:"Task Tally", savedAt:new Date().toISOString(), tasks, dailies, issues, meetings, attachments: await attachmentsPayload()}, null, 2);
+  let saveTimer = null, saving = Promise.resolve();
+  function saveAll(){
+    store.set("ttE.tasks", tasks);
+    store.set("ttE.dailies", dailies);
+    store.set("ttE.issues", issues);
+    store.set("ttE.meetings", meetings);
+    if (!fileOk) return;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => { saving = saving.then(writeFile); }, 250);
+  }
+  async function writeFile(){
+    try {
+      const w = await fileHandle.createWritable();
+      await w.write(await payload()); await w.close();
+      lastSaved = Date.now(); showNotice(""); renderFoot();
+    } catch(e){
+      fileOk = false; updateFilebar();
+      showNotice("Couldn't save to " + fileHandle.name + ". Your changes are kept in this browser; click Reconnect to save them to the file.");
+    }
+  }
+  async function readFile(){
+    const f = await fileHandle.getFile(); const txt = (await f.text()).trim();
+    if (!txt) return null;
+    return parseSaved(JSON.parse(txt));
+  }
+  function parseSaved(j){
+    if (Array.isArray(j)) return {tasks:j, dailies:[], issues:[], meetings:[], attachments:{}};
+    if (j && Array.isArray(j.tasks)) return {tasks:j.tasks, dailies:Array.isArray(j.dailies) ? j.dailies : [], issues:Array.isArray(j.issues) ? j.issues : [], meetings:Array.isArray(j.meetings) ? j.meetings : [], attachments:(j.attachments && typeof j.attachments === "object") ? j.attachments : {}};
+    return null;
+  }
+  // Combine tasks from the file and this browser, keeping the most recently updated copy of each.
+  function merge(a, b){
+    const byId = new Map();
+    for (const t of a.concat(b)){ const cur = byId.get(t.id); if (!cur || (t.updatedAt||0) > (cur.updatedAt||0)) byId.set(t.id, t); }
+    return [...byId.values()];
+  }
+  async function connect(handle){
+    fileHandle = handle;
+    try {
+      const fromFile = await readFile();
+      tasks = merge(fromFile ? fromFile.tasks : [], tasks);
+      dailies = merge(fromFile ? fromFile.dailies : [], dailies);
+      issues = merge(fromFile ? fromFile.issues : [], issues);
+      migrateIssues();
+      meetings = merge(fromFile ? fromFile.meetings : [], meetings);
+      if (fromFile) await importAttachments(fromFile.attachments);
+      await loadAttachments(); pruneAttachments();
+      fileOk = true;
+      await idb.set("fileHandle", handle);
+      updateFilebar(); render();
+      saveAll();
+    } catch(e){
+      fileOk = false; updateFilebar();
+      showNotice("Couldn't read " + handle.name + ". Make sure it's a Task Tally file, then try again.");
+    }
+  }
+  const pickerOpts = {types:[{description:"Task Tally file", accept:{"application/json":[".json"]}}]};
+  async function openFile(){
+    try { const [h] = await window.showOpenFilePicker(Object.assign({startIn:"documents"}, pickerOpts)); await connect(h); } catch(e){}
+  }
+  async function newFile(){
+    try { const h = await window.showSaveFilePicker(Object.assign({startIn:"documents", suggestedName:"tasks.json"}, pickerOpts)); await connect(h); } catch(e){}
+  }
+  async function reconnect(){
+    try { if (await fileHandle.requestPermission({mode:"readwrite"}) === "granted") await connect(fileHandle); } catch(e){ openFile(); }
+  }
+  function updateFilebar(){
+    const bar = $("#filebar"), txt = $("#filebarText");
+    $("#btnReconnect").hidden = $("#btnOpenFile").hidden = $("#btnNewFile").hidden = true;
+    if (!fsSupported){
+      bar.hidden = false;
+      txt.textContent = "This browser can't save to a file on your PC. Open this page in Microsoft Edge or Google Chrome. Until then, tasks are kept in this browser only; use Download backup to keep a copy.";
+    } else if (fileOk){
+      bar.hidden = true;
+    } else if (fileHandle){
+      bar.hidden = false; $("#btnReconnect").hidden = false; $("#btnOpenFile").hidden = false;
+      txt.textContent = "Click Reconnect to load and save your tasks in " + fileHandle.name + ". Choose “Allow on every visit” if your browser asks, so you only have to do this once.";
+    } else {
+      bar.hidden = false; $("#btnOpenFile").hidden = false; $("#btnNewFile").hidden = false;
+      txt.textContent = "One-time step: click Open tasks file and choose tasks.json in Documents › Task Tally, so your changes are saved to that file on this PC.";
+    }
+  }
+  function renderFoot(){
+    $("#foot").textContent = fileOk
+      ? `Saved in ${fileHandle.name} on this PC` + (lastSaved ? ` (last saved ${new Date(lastSaved).toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"})}).` : ".")
+      : "Not saved to a file yet: kept in this browser only.";
+  }
+  function writeTask(){ saveAll(); }
+  function removeTask(id){ tasks = tasks.filter(t => t.id !== id); render(); saveAll(); }
+  function newId(){ return "t" + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+  function showNotice(msg){ const n = $("#notice"); n.textContent = msg; n.hidden = !msg; }
+
+  // ---------- actions ----------
+  // Task groups (Project / Enhancement / Side Task …): the suggestions come first in this order, then any you've typed yourself.
+  const GROUP_SUGGEST = ["Project", "Enhancement", "Side Task"];
+  function canonGroup(s){
+    s = (s || "").trim(); if (!s) return "";
+    const known = GROUP_SUGGEST.concat(tasks.map(t => t.group).filter(Boolean)).find(g => g.toLowerCase() === s.toLowerCase());
+    return known || s;
+  }
+  function groupRank(g){   // suggested groups in their order, your own groups after them A–Z, no group last
+    if (!g) return 1e6;
+    const i = GROUP_SUGGEST.indexOf(g);
+    return i >= 0 ? i : 1000;
+  }
+  const byGroup = (a, b) => (groupRank(a) - groupRank(b)) || a.localeCompare(b, undefined, {sensitivity:"base"});
+  function addTask(title, category, priority, due, group){
+    const now = Date.now();
+    const t = { id:newId(), title, category:category||"", group:canonGroup(group), status:"todo", priority:priority||"med", due:due||"",
+      createdAt:now, updatedAt:now, statusSince:now, doneAt:null, checklist:[], dbChanges:[], codeChanges:[],
+      log:[{at:now, kind:"event", text:"Task created"}] };
+    tasks.push(t);
+    render();
+    writeTask(t);
+  }
+  function setStatus(t, status){
+    if (t.status === status) return;
+    const now = Date.now();
+    const from = STATUS[t.status].label;
+    t.log = (t.log||[]).concat({at:now, kind:"event", text: from + " → " + STATUS[status].label + " (after " + wdur(t.statusSince||t.createdAt, now) + ")"});
+    t.status = status; t.statusSince = now; t.updatedAt = now;
+    t.doneAt = status === "done" ? now : null;
+    render(); writeTask(t);
+  }
+  function setPriority(t, p){
+    if (prioOf(t) === p) return;
+    const now = Date.now();
+    t.log = (t.log||[]).concat({at:now, kind:"event", text:"Priority " + PRIO[prioOf(t)].label + " → " + PRIO[p].label});
+    t.priority = p; t.updatedAt = now;
+    render(); writeTask(t);
+  }
+  function setDue(t, due){
+    if ((t.due||"") === due) return;
+    const now = Date.now();
+    t.log = (t.log||[]).concat({at:now, kind:"event", text: due ? "Due date set to " + due : "Due date cleared"});
+    t.due = due; t.updatedAt = now;
+    render(); writeTask(t);
+  }
+  // Clearing the start date puts the task "in queue": no begin/end/days on the Gantt chart, and ticking
+  // a checklist item won't start the clock. Picking a date takes it out of the queue.
+  function setStartDate(t, v){
+    const now = Date.now();
+    if (!v){
+      if (t.queued && !t.startDate) return;
+      t.startDate = ""; t.queued = true;
+      t.log = (t.log||[]).concat({at:now, kind:"event", text:"Start date cleared (in queue, no days counted)"}).slice(-300);
+    } else {
+      if ((t.startDate||"") === v && !t.queued) return;
+      t.startDate = v; t.queued = false;
+      t.log = (t.log||[]).concat({at:now, kind:"event", text:"Start date set to " + v}).slice(-300);
+    }
+    t.updatedAt = now;
+    render(); writeTask(t);
+  }
+  function addNote(t, text){
+    const now = Date.now();
+    t.log = (t.log||[]).concat({at:now, kind:"note", text}).slice(-300);
+    t.updatedAt = now;
+    render(); writeTask(t);
+  }
+  function editTask(t, title, category, group){
+    group = canonGroup(group);
+    if (title === t.title && category === (t.category||"") && group === (t.group||"")) return;
+    t.title = title; t.category = category; t.group = group; t.updatedAt = Date.now();
+    render(); writeTask(t);
+  }
+  function addChecklistItem(t, text){
+    const now = Date.now();
+    t.checklist = (t.checklist||[]).concat({id:"c"+newId().slice(1), text, done:false, createdAt:now, doneAt:null});
+    t.updatedAt = now;
+    render(); writeTask(t);
+    const inp = document.getElementById("ckinput-"+t.id); if (inp) inp.focus();
+  }
+  function toggleChecklistItem(t, id){
+    const item = (t.checklist||[]).find(c => c.id === id); if (!item) return;
+    const now = Date.now();
+    item.done = !item.done; item.doneAt = item.done ? now : null;
+    // First tick on a task with no start date yet: that day becomes the Gantt begin date (editable later).
+    if (item.done && !t.startDate && !t.queued && !(t.checklist||[]).some(c => c !== item && c.done && c.doneAt)) t.startDate = ymd(0);
+    t.log = (t.log||[]).concat({at:now, kind:"event", text: (item.done ? "Checklist done: " : "Checklist unchecked: ") + item.text}).slice(-300);
+    t.updatedAt = now;
+    render(); writeTask(t);
+  }
+  // Skipped items stay in the checklist but are left out of the completion count (n = items that count).
+  function ckStats(ck){
+    const live = (ck || []).filter(c => !c.skipped), done = live.filter(c => c.done).length;
+    return {n: live.length, done, skipped: (ck || []).length - live.length, pct: live.length ? Math.round(100 * done / live.length) : 0};
+  }
+  // A ticked item can't be skipped (untick it first); a skipped item can't be ticked until you include it again.
+  function toggleSkipChecklistItem(t, id){
+    const item = (t.checklist||[]).find(c => c.id === id); if (!item || item.done) return;
+    item.skipped = !item.skipped; t.updatedAt = Date.now();
+    render(); writeTask(t);
+  }
+  // Put item `id` before (or after) item `targetId`. The checklist array order is the display order everywhere (panel, Gantt, export).
+  // `field` is "checklist" or "bugs": both lists reorder the same way.
+  function moveChecklistItem(t, id, targetId, after, field = "checklist"){
+    const list = (t[field]||[]).slice();
+    const from = list.findIndex(c => c.id === id);
+    if (from < 0 || id === targetId) return false;
+    const [item] = list.splice(from, 1);
+    const to = list.findIndex(c => c.id === targetId);
+    if (to < 0) return false;
+    list.splice(after ? to + 1 : to, 0, item);
+    if (list.every((c, i) => c === t[field][i])) return false;
+    t[field] = list; t.updatedAt = Date.now();
+    render(); writeTask(t);
+    return true;
+  }
+  function removeChecklistItem(t, id){
+    t.checklist = (t.checklist||[]).filter(c => c.id !== id);
+    t.updatedAt = Date.now();
+    render(); writeTask(t);
+  }
+  function saveChecklistItem(t, id, text, start){
+    const item = (t.checklist||[]).find(c => c.id === id); if (!item) return;
+    const shown = itemDates(item).begin;   // the field is pre-filled with this; don't pin it unless you changed it
+    item.text = text; item.startDate = (!item.startDate && start === shown) ? "" : (start || ""); pullTaskStart(t, item.startDate); t.updatedAt = Date.now();
+    ckEditKey = null; render(); writeTask(t);
+  }
+  // An item can't start before its task does, so an earlier item start pulls the task's start back with it.
+  function pullTaskStart(t, v){ if (v && t.startDate && v < t.startDate) t.startDate = v; }
+  function setChecklistStart(t, id, v){
+    const item = (t.checklist||[]).find(c => c.id === id); if (!item || (item.startDate||"") === v) return;
+    item.startDate = v; pullTaskStart(t, v); t.updatedAt = Date.now();
+    render(); writeTask(t);
+  }
+  // ---------- typed change trackers (Database changes / Code changes) ----------
+  const DB_TYPES = {table:"Table", tabletype:"Table Type", sp:"Stored Procedure", function:"Function", trigger:"Trigger", view:"View"};
+  const DB_ORDER = ["table","tabletype","sp","function","trigger","view"];
+  const CODE_TYPES = {controller:"Controller", model:"Model", view:"View", service:"Service", data:"Data", form:"Form", project:"Project", files:"Files", config:"Configuration"};
+  const CODE_ORDER = ["controller","model","view","service","data","form","project","files","config"];
+  function sortByType(items, order){
+    return items.slice().sort((a,b) => order.indexOf(a.type) - order.indexOf(b.type) ||
+      (a.name||"").localeCompare(b.name||"", undefined, {sensitivity:"base", numeric:true}) || a.createdAt - b.createdAt);
+  }
+  function addChangeItem(t, field, type, name, details){
+    const now = Date.now();
+    t[field] = (t[field]||[]).concat({id:"c"+newId().slice(1), type, name, details:details||"", createdAt:now});
+    t.updatedAt = now;
+    render(); writeTask(t);
+    const inp = document.getElementById("chinput-"+field+"-"+t.id); if (inp) inp.focus();
+  }
+  function removeChangeItem(t, field, id){
+    t[field] = (t[field]||[]).filter(c => c.id !== id);
+    t.updatedAt = Date.now();
+    render(); writeTask(t);
+  }
+  function saveChangeItem(t, field, id, type, name, details){
+    const item = (t[field]||[]).find(c => c.id === id); if (!item) return;
+    item.type = type; item.name = name; item.details = details;
+    t.updatedAt = Date.now();
+    chEditKey = null; render(); writeTask(t);
+  }
+  // Collapsible sections in a task panel. true = collapsed. Remembered, and shared by every task.
+  const secCollapsed = Object.assign({checklist:false, db:true, code:true, bugs:true, log:true}, store.get("ttE.secCollapsed", {}));
+  // Type groups inside Database / Code changes, keyed "db:table" etc. true = collapsed (all start expanded).
+  const typeCollapsed = store.get("ttE.typeCollapsed", {});
+  const taskGroupCollapsed = store.get("ttE.taskGroups", {});   // group headers in the Tasks list and the Gantt chart; true = collapsed
+  const ganttGroupCollapsed = store.get("ttE.ganttGroups", {});
+  // Checklist / Database changes / Code changes can be removed from a task (kept off its panel) and added back.
+  // Only an empty section can be removed, so nothing hidden is still counted in the percentage or the Gantt chart.
+  const SEC_LABEL = {checklist:"Checklist", db:"Database changes", code:"Code changes", bugs:"Issues &amp; Bugs"};
+  const SEC_ITEMS = {checklist:t => t.checklist, db:t => t.dbChanges, code:t => t.codeChanges, bugs:t => t.bugs};
+  const secHidden = (t, key) => (t.hiddenSecs || []).includes(key);
+  // Which "add item" forms are open right now, keyed "taskId:checklist" / ":db" / ":code" (they start hidden).
+  const addOpen = new Set();
+  function secHead(key, label, summary, t){
+    const c = secCollapsed[key];
+    const head = `<button type="button" class="sechead" data-sec="${key}" aria-expanded="${!c}"><span class="seccaret">${c ? "▸" : "▾"}</span><span class="lbl">${label}</span>${summary ? `<span class="ckcount">${summary}</span>` : ""}</button>`;
+    let rm = "";
+    if (t && SEC_ITEMS[key]){
+      const n = (SEC_ITEMS[key](t) || []).length;
+      const open = addOpen.has(t.id + ":" + key);
+      rm = `<button type="button" class="secrm" data-secaddtoggle="${key}" data-id="${t.id}" aria-expanded="${open}" title="Add item" aria-label="Add an item to ${label}">${ic("plus")}</button>` + (n
+        ? `<button type="button" class="secrm" disabled title="Delete its ${n} item${n > 1 ? "s" : ""} first to remove this section" aria-label="Remove ${label} (it still has items)">${ic("xmark")}</button>`
+        : `<button type="button" class="secrm" data-secrm="${key}" data-id="${t.id}" title="Remove this section from the task (you can add it back with the + at the end of the Started row)" aria-label="Remove the ${label} section">${ic("xmark")}</button>`);
+    }
+    return `<div class="sechwrap sec-${key}">${head}${rm}</div>`;
+  }
+  function changeSectionHTML(t, field, label, types, order, placeholder){
+    const items = sortByType(t[field]||[], order);
+    const sec = field === "dbChanges" ? "db" : "code";
+    if (secHidden(t, sec)) return "";
+    let lastType = null;
+    return `<div>
+      ${secHead(sec, label, items.length ? `${items.length} item${items.length>1?"s":""}` : "", t)}
+      <div class="secbody"${secCollapsed[sec] ? " hidden" : ""}>
+      ${items.length ? `<div class="chwrap"><table class="chtable">
+        <thead><tr><th>Type</th><th>Name</th><th>Details</th><th></th></tr></thead>
+        <tbody>
+          ${items.map(c => {
+            const key = t.id + ":" + field + ":" + c.id;
+            const gk = sec + ":" + c.type, grpAttr = ` data-grp="${gk}"${typeCollapsed[gk] ? " hidden" : ""}`;
+            let groupRow = "";
+            if (c.type !== lastType){
+              lastType = c.type;
+              const n = items.filter(x => x.type === c.type).length;
+              groupRow = `<tr class="chgroup"><td colspan="4"><button type="button" class="chgbtn" data-chgroup="${gk}" aria-expanded="${!typeCollapsed[gk]}"><span class="chgcaret">${typeCollapsed[gk] ? "▸" : "▾"}</span>${esc(types[c.type]||c.type)}<span class="ckcount">${n}</span></button></td></tr>`;
+            }
+            if (chEditKey === key){
+              return groupRow + `<tr${grpAttr}>
+                <td><select id="che-type-${c.id}" aria-label="${label} type">
+                  ${order.map(k => `<option value="${k}"${c.type===k?" selected":""}>${esc(types[k])}</option>`).join("")}
+                </select></td>
+                <td><input type="text" id="che-name-${c.id}" value="${esc(c.name)}" aria-label="Name"></td>
+                <td><input type="text" id="che-details-${c.id}" value="${esc(c.details||"")}" aria-label="Details"></td>
+                <td>
+                  ${ibtn("floppy-disk", "Save", `data-chsave="${field}:${c.id}" data-id="${t.id}"`, "save sm")}
+                  ${ibtn("xmark", "Close", `data-cheditcancel="1"`, "sm")}
+                </td>
+              </tr>`;
+            }
+            return groupRow + `<tr${grpAttr}>
+              <td><span class="typetag">${esc(types[c.type]||c.type)}</span></td>
+              <td>${esc(c.name)}</td>
+              <td class="chdetail">${esc(c.details||"")}</td>
+              <td>
+                ${ibtn("pen-to-square", "Edit", `data-chedit="${key}" data-id="${t.id}"`, "edit sm")}
+                ${ibtn("trash-can", "Delete", `data-chdel="${field}:${c.id}" data-id="${t.id}"`, "del sm")}
+              </td>
+            </tr>`;
+          }).join("")}
+        </tbody>
+      </table></div>` : ""}
+      <form class="ckadd" data-chadd="${field}" data-id="${t.id}"${addOpen.has(t.id + ":" + sec) ? "" : " hidden"}>
+        <select id="chtype-${field}-${t.id}" aria-label="${label} type">
+          ${order.map(k => `<option value="${k}">${esc(types[k])}</option>`).join("")}
+        </select>
+        <input type="text" id="chinput-${field}-${t.id}" placeholder="${esc(placeholder)}" aria-label="${label} item">
+        <input type="text" id="chdetail-${field}-${t.id}" placeholder="Details / description (optional)" aria-label="${label} details">
+        ${ibtn("plus", "Add item", "", "add").replace('type="button"', 'type="submit"')}
+      </form>
+      </div>
+    </div>`;
+  }
+
+  // ---------- Issues & Bugs (per task: bugs found on the enhancement, each with a status and its own notes) ----------
+  const BG_STATUS = {open:"Open", progress:"In progress", waiting:"Waiting", fixed:"Fixed"};
+  const BG_PILL = {open:"s-todo", progress:"s-progress", waiting:"s-waiting", fixed:"s-done"};
+  const bgStat = b => BG_STATUS[b.status] ? b.status : (b.fixed ? "fixed" : "open");   // older bugs only had a fixed tick
+  let bgEditKey = null;
+  const bgOpen = new Set();   // bugs whose detail (status + notes) is expanded
+  function addBug(t, text){
+    const now = Date.now();
+    t.bugs = (t.bugs||[]).concat({id:"g"+newId().slice(1), text, status:"open", fixed:false, raisedDate:ymd(0), fixedDate:"", notes:[], createdAt:now});
+    t.updatedAt = now;
+    render(); writeTask(t);
+    const inp = document.getElementById("bginput-"+t.id); if (inp) inp.focus();
+  }
+  function setBugStatus(t, id, status){
+    const b = (t.bugs||[]).find(x => x.id === id); if (!b || bgStat(b) === status) return;
+    const now = Date.now(), from = bgStat(b);
+    b.status = status; b.fixed = status === "fixed"; b.fixedDate = b.fixed ? ymd(0) : "";
+    b.notes = (b.notes||[]).concat({at:now, kind:"event", text:BG_STATUS[from] + " → " + BG_STATUS[status]});
+    t.updatedAt = now;
+    render(); writeTask(t);
+  }
+  function addBugNote(t, id, text){
+    const b = (t.bugs||[]).find(x => x.id === id); if (!b) return;
+    const now = Date.now();
+    b.notes = (b.notes||[]).concat({at:now, kind:"note", text}); t.updatedAt = now;
+    render(); writeTask(t);
+    const inp = document.getElementById("bgnote-"+id); if (inp) inp.focus();
+  }
+  function removeBug(t, id){ t.bugs = (t.bugs||[]).filter(x => x.id !== id); bgOpen.delete(id); t.updatedAt = Date.now(); render(); writeTask(t); }
+  function saveBug(t, id, text, raised, fixedOn){
+    const b = (t.bugs||[]).find(x => x.id === id); if (!b) return;
+    b.text = text; if (raised) b.raisedDate = raised; if (b.fixed && fixedOn) b.fixedDate = fixedOn; t.updatedAt = Date.now(); bgEditKey = null; render(); writeTask(t);
+  }
+  // Tags on a bug: [{name, color}]. A tag name keeps one colour everywhere, so changing it updates every bug that uses the name.
+  const TAG_COLORS = ["gray","blue","green","amber","red","purple","pink","teal"];
+  const TAG_SUGGEST = ["debugging","changes","enhancement","data fix","UAT","urgent"];
+  const sameTag = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  // Tags in the Issues section and on task bugs share one pool, so a name keeps the same colour in both.
+  const allBugTags = () => tasks.flatMap(t => (t.bugs||[]).flatMap(b => b.tags||[])).concat(issues.flatMap(i => i.tags||[]));
+  function newTag(raw, current){
+    const name = raw.trim().replace(/\s+/g, " "); if (!name || (current||[]).some(g => sameTag(g.name, name))) return null;
+    const existing = allBugTags().find(g => sameTag(g.name, name));
+    return {name: existing ? existing.name : name, color: tagColorFor(name)};
+  }
+  function tagColorFor(name){
+    const known = allBugTags().find(g => sameTag(g.name, name));
+    if (known) return known.color;
+    let h = 0; for (const ch of name.toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return TAG_COLORS[h % TAG_COLORS.length];
+  }
+  function addBugTag(t, id, raw){
+    const b = (t.bugs||[]).find(x => x.id === id); if (!b) return;
+    const tag = newTag(raw, b.tags); if (!tag) return;
+    b.tags = (b.tags||[]).concat(tag);
+    t.updatedAt = Date.now(); render(); writeTask(t);
+    const inp = document.getElementById("bgtaginput-" + id); if (inp) inp.focus();
+  }
+  function removeBugTag(t, id, name){
+    const b = (t.bugs||[]).find(x => x.id === id); if (!b) return;
+    b.tags = (b.tags||[]).filter(g => !sameTag(g.name, name)); t.updatedAt = Date.now();
+    if (bgTagPick === id + "\u0001" + name) bgTagPick = null;
+    render(); writeTask(t);
+  }
+  function setTagColor(name, color){
+    if (!TAG_COLORS.includes(color)) return;
+    const changed = tasks.filter(t => (t.bugs||[]).some(b => (b.tags||[]).some(g => sameTag(g.name, name))));
+    const changedIssues = issues.filter(i => (i.tags||[]).some(g => sameTag(g.name, name)));
+    changed.forEach(t => { (t.bugs||[]).forEach(b => (b.tags||[]).forEach(g => { if (sameTag(g.name, name)) g.color = color; })); t.updatedAt = Date.now(); });
+    changedIssues.forEach(i => { i.tags.forEach(g => { if (sameTag(g.name, name)) g.color = color; }); i.updatedAt = Date.now(); });
+    bgTagPick = issueTagPick = null; render(); renderIssues(); changed.forEach(writeTask); if (changedIssues.length) saveAll();
+  }
+  let bgTagPick = null;   // "bugId\u0001tagName" whose colour swatches are showing
+  let issueTagPick = null;   // same, for the Issues section
+  const tagChip = g => `<span class="tag tg-${esc(g.color)}">${esc(g.name)}</span>`;
+  function bugsSectionHTML(t){
+    if (secHidden(t, "bugs")) return "";
+    const items = t.bugs || [], cnt = k => items.filter(b => bgStat(b) === k).length;
+    const sum = items.length ? `${cnt("open") + cnt("progress")} open${cnt("waiting") ? ` · ${cnt("waiting")} waiting` : ""} · ${cnt("fixed")} fixed` : "";
+    return `<div>
+      ${secHead("bugs", "Issues &amp; Bugs", sum, t)}
+      <div class="secbody"${secCollapsed.bugs ? " hidden" : ""}>
+      <div class="cklist">
+        ${items.map(b => {
+          const key = t.id + ":" + b.id, st = bgStat(b), fixed = st === "fixed", open = bgOpen.has(b.id);
+          const notes = b.notes || [], last = notes.slice().reverse().find(n => n.kind === "note");
+          if (bgEditKey === key){
+            return `<div class="ckitem">
+              <input type="text" id="bgedit-${b.id}" value="${esc(b.text)}" aria-label="Edit bug" style="flex:1 1 220px">
+              <label class="nothint">Raised <input type="date" id="bgedit-raised-${b.id}" value="${esc(b.raisedDate||"")}" style="padding:4px 6px;font-size:13px"></label>
+              ${fixed ? `<label class="nothint">Fixed <input type="date" id="bgedit-fixed-${b.id}" value="${esc(b.fixedDate||"")}" style="padding:4px 6px;font-size:13px"></label>` : ""}
+              ${ibtn("floppy-disk", "Save", `data-bgsave="${b.id}" data-id="${t.id}"`, "save sm")}
+              ${ibtn("xmark", "Close", `data-bgeditcancel="1"`, "sm")}
+            </div>`;
+          }
+          let html = `<div class="ckitem${fixed?" done":""}" data-ckrow="${b.id}">
+            ${items.length > 1 ? `<button type="button" class="ckgrip" draggable="true" data-ckgrip="${b.id}" data-field="bugs" data-id="${t.id}" title="Drag to reorder (or press ↑ / ↓ while focused)" aria-label="Reorder ${esc(b.text)}">${ic("grip-vertical")}</button>` : ""}
+            <button type="button" class="check${fixed?" on":""}" data-bgtoggle="${b.id}" data-id="${t.id}" aria-pressed="${fixed}" aria-label="${fixed?"Fixed. Click to reopen":"Mark as fixed"}: ${esc(b.text)}">${CHECK}</button>
+            <button type="button" class="bgmain" data-bgopen="${b.id}" aria-expanded="${open}" title="${open ? "Hide" : "Show"} status and notes">
+              <span class="ckitem-text">${fixed ? "" : `<span class="pill ${BG_PILL[st]}">${BG_STATUS[st]}</span> `}${esc(b.text)} <span class="nothint">· raised ${esc(fmtD(b.raisedDate))}${fixed && b.fixedDate ? " · fixed " + esc(fmtD(b.fixedDate)) : ""}</span></span>
+              ${(b.tags||[]).length ? `<span class="tags">${b.tags.map(tagChip).join("")}</span>` : ""}
+              ${last ? `<span class="bgnote">${esc(last.text)}</span>` : ""}
+            </button>
+            ${ibtn("pen-to-square", "Edit", `data-bgedit="${key}" data-id="${t.id}"`, "edit sm")}
+            ${ibtn("trash-can", "Delete", `data-bgdel="${b.id}" data-id="${t.id}"`, "del sm")}
+          </div>`;
+          if (open){
+            html += `<div class="bgdetail">
+              <div class="controls" style="padding:0">
+                <span class="lbl">Status</span>
+                ${Object.keys(BG_STATUS).map(k => `<button type="button" class="ghost pill ${BG_PILL[k]}" data-bgst="${k}" data-bug="${b.id}" data-id="${t.id}" ${st===k?'aria-current="true" style="outline:2px solid currentColor"':""}>${BG_STATUS[k]}</button>`).join("")}
+              </div>
+              <div class="controls tagrow" style="padding:0">
+                <span class="lbl">Tags</span>
+                ${(b.tags||[]).map(g => `<span class="tag tg-${esc(g.color)}"><button type="button" class="tagname" data-bgtp="${b.id}" data-tag="${esc(g.name)}" title="Change colour" aria-label="Change colour of ${esc(g.name)}">${esc(g.name)}</button><button type="button" class="tagx" data-bgtd="${b.id}" data-tag="${esc(g.name)}" data-id="${t.id}" title="Remove tag" aria-label="Remove tag ${esc(g.name)}">×</button></span>`).join("")}
+                <form class="tagadd" data-bgtag="${b.id}" data-id="${t.id}">
+                  <input type="text" id="bgtaginput-${b.id}" list="bgTagList" placeholder="Add tag, e.g. debugging" aria-label="Add a tag" maxlength="24">
+                </form>
+              </div>
+              ${(() => {
+                const pick = (b.tags||[]).find(g => bgTagPick === b.id + "\u0001" + g.name);
+                return pick ? `<div class="controls tagpick" style="padding:0"><span class="lbl">Colour of “${esc(pick.name)}”</span>${TAG_COLORS.map(c => `<button type="button" class="swatchsm tg-${c}${pick.color === c ? " on" : ""}" data-bgtc="${c}" data-tag="${esc(pick.name)}" title="${c}" aria-label="${c}"></button>`).join("")}</div>` : "";
+              })()}
+              <form class="note-form" data-bgnote="${b.id}" data-id="${t.id}">
+                <textarea id="bgnote-${b.id}" rows="1" placeholder="Add a note, e.g. Waiting for user to confirm"></textarea>
+                <button class="btn" type="submit">Log</button>
+              </form>
+              ${notes.length ? `<ol class="timeline">${notes.slice().reverse().map(n => `<li class="${n.kind==="event"?"ev":""}"><time>${fmtDate(n.at)}</time><span class="${n.kind==="event"?"ev-text":""}">${esc(n.text)}</span></li>`).join("")}</ol>` : ""}
+            </div>`;
+          }
+          return html;
+        }).join("")}
+      </div>
+      <datalist id="bgTagList">${[...new Set(TAG_SUGGEST.concat(allBugTags().map(g => g.name)))].map(s => `<option value="${esc(s)}"></option>`).join("")}</datalist>
+      <form class="ckadd" data-bgadd="${t.id}"${addOpen.has(t.id + ":bugs") ? "" : " hidden"}>
+        <input type="text" id="bginput-${t.id}" placeholder="Describe the bug, e.g. Email not sent on reject" aria-label="Bug description">
+        ${ibtn("plus", "Add item", "", "add").replace('type="button"', 'type="submit"')}
+      </form>
+      </div>
+    </div>`;
+  }
+
+  // ---------- render ----------
+  function visible(){
+    const q = query.trim().toLowerCase();
+    let list = tasks.filter(t => {
+      if (filter === "open" && t.status === "done") return false;
+      if (STATUS[filter] && t.status !== filter) return false;
+      if (filter === "stale" && !isStale(t)) return false;
+      if (filter === "high" && (t.status === "done" || prioOf(t) !== "high")) return false;
+      if (filter === "due" && (t.status === "done" || !t.due || dayDiff(t.due) > 1)) return false;
+      if (q && !(t.title.toLowerCase().includes(q) || (t.category||"").toLowerCase().includes(q) || (t.group||"").toLowerCase().includes(q) ||
+                 (t.log||[]).some(l => l.kind==="note" && l.text.toLowerCase().includes(q)))) return false;
+      return true;
+    });
+    const sort = $("#sort").value;
+    const key = sort === "touched" ? (t => t.updatedAt||t.createdAt) : (t => t.createdAt);
+    if (sort === "priority"){
+      list.sort((a,b) => (PRIO[prioOf(a)].rank - PRIO[prioOf(b)].rank) ||
+        ((a.due||"9999") < (b.due||"9999") ? -1 : (a.due||"9999") > (b.due||"9999") ? 1 : 0) ||
+        (a.createdAt - b.createdAt));
+    } else if (sort === "due"){   // soonest due date first; tasks with no due date go last
+      list.sort((a,b) => ((a.due||"9999") < (b.due||"9999") ? -1 : (a.due||"9999") > (b.due||"9999") ? 1 : 0) ||
+        (PRIO[prioOf(a)].rank - PRIO[prioOf(b)].rank) || (a.createdAt - b.createdAt));
+    } else list.sort((a,b) => sort === "newest" ? key(b)-key(a) : key(a)-key(b));
+    if (filter === "done") list.sort((a,b) => (b.doneAt||0)-(a.doneAt||0));
+    return list;
+  }
+
+  function render(){
+    const now = Date.now();
+    const nd = new Date();   // "Friday, 30th October 2026"
+    $("#today").innerHTML = `<span class="dow">${nd.toLocaleDateString("en-GB", {weekday:"long"})},</span> ${ordinal(nd.getDate())} ${nd.toLocaleDateString("en-GB", {month:"long"})} ${nd.getFullYear()}`;
+    const open = tasks.filter(t => t.status !== "done");
+    $("#tasksCount").innerHTML = tasks.length ? `<b>${open.length}</b> open of ${tasks.length}` : "Add your first task with the + button.";
+    $("#stOpen").textContent = open.length;
+    $("#stProg").textContent = tasks.filter(t => t.status === "progress").length;
+    $("#stStale").textContent = open.filter(isStale).length;
+    $("#stDone").textContent = tasks.filter(t => t.status === "done" && now - t.doneAt < 7*864e5).length;
+    document.querySelectorAll(".chip[data-f]").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.f === filter)));
+    document.querySelectorAll(".stat[data-jump]").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.jump === filter)));
+
+    const cats = [...new Set(tasks.map(t => t.category).filter(Boolean))].sort();
+    $("#catList").innerHTML = cats.map(c => `<option value="${esc(c)}"></option>`).join("");
+    const ownGroups = [...new Set(tasks.map(t => t.group).filter(g => g && !GROUP_SUGGEST.includes(g)))].sort(byGroup);
+    $("#groupList").innerHTML = GROUP_SUGGEST.concat(ownGroups).map(g => `<option value="${esc(g)}"></option>`).join("");
+
+    const list = visible();
+    const el = $("#list");
+    if (!list.length){
+      el.innerHTML = tasks.length
+        ? `<div class="empty"><strong>Nothing here</strong>No tasks match this filter.</div>`
+        : `<div class="empty"><strong>No tasks yet</strong>Add your first one above. Each task shows how long it's been open and when you last touched it.<br>Tasks untouched for 3 days get flagged so nothing slips.</div>`;
+    } else if (!tasks.some(t => t.group)){
+      el.innerHTML = list.map(t => rowHTML(t, now)).join("");     // no groups in use yet: plain list, as before
+    } else {
+      el.innerHTML = [...new Set(list.map(t => t.group || ""))].sort(byGroup).map(g => {
+        const items = list.filter(t => (t.group || "") === g), key = "t:" + (g || "(none)"), c = taskGroupCollapsed[key];
+        return `<div class="tghead"><button type="button" class="tgbtn" data-tgroup="${esc(key)}" aria-expanded="${!c}"><span class="chgcaret">${c ? "▸" : "▾"}</span>${g ? esc(g) : "No group"}<span class="ckcount">${items.length} task${items.length > 1 ? "s" : ""}</span></button></div>` +
+          `<div class="tgbody"${c ? " hidden" : ""}>${items.map(t => rowHTML(t, now)).join("")}</div>`;
+      }).join("");
+    }
+    renderFoot();
+    renderDaily();
+    renderMeetings();
+    renderGantt();
+    renderIssues();
+    if (openId && drafts[openId]){ const ta = document.getElementById("note-"+openId); if (ta) ta.value = drafts[openId]; }
+  }
+
+  function rowHTML(t, now){
+    const done = t.status === "done";
+    const stale = isStale(t);
+    const notes = (t.log||[]).filter(l => l.kind === "note").length;
+    const ck = t.checklist||[];
+    const cks = ckStats(ck), ckDone = cks.done, ckPct = cks.pct;
+    const skipNote = cks.skipped ? ` · ${cks.skipped} skipped` : "";
+    const p = prioOf(t);
+    const dl = !done && t.due ? dueLabel(t.due) : null;
+    let html = `<div class="row p-${p}${done?" isdone":""}" data-id="${t.id}">
+      <button class="head" type="button" data-toggle="${t.id}" aria-expanded="${openId===t.id}">
+        <span class="pill s-${t.status}">${STATUS[t.status].label}</span>
+        <span>
+          <div class="title">${esc(t.title)}</div>
+          <div class="meta">
+            ${!done ? `<span class="prio ${p}">${PRIO[p].label}</span>` : ""}
+            ${dl ? `<span class="due ${dl.cls}">${dl.text}</span>` : ""}
+            ${t.category ? `<span class="cat">${esc(t.category)}</span>` : ""}
+            <span>Started ${fmtDate(t.createdAt)}</span>
+            ${done ? `<span>Finished ${fmtDate(t.doneAt)}</span>` : `<span>Updated ${ago(t.updatedAt||t.createdAt)}</span>`}
+            ${!done && t.status !== "todo" ? `<span>${STATUS[t.status].label} for ${wdur(t.statusSince||t.createdAt, now)}</span>` : ""}
+            ${ck.length ? `<span>${cks.n ? `${ckDone}/${cks.n} checklist · ${ckPct}%${skipNote}` : "checklist: all skipped"}</span>` : ""}
+            ${(t.dbChanges||[]).length ? `<span>${t.dbChanges.length} DB change${t.dbChanges.length>1?"s":""}</span>` : ""}
+            ${(t.codeChanges||[]).length ? `<span>${t.codeChanges.length} code change${t.codeChanges.length>1?"s":""}</span>` : ""}
+            ${notes ? `<span>${notes} note${notes>1?"s":""}</span>` : ""}
+            ${stale ? `<span class="stalebadge">Untouched ${dur(now-(t.updatedAt||t.createdAt)).split(" ")[0]}</span>` : ""}
+          </div>
+          ${cks.n ? `<div class="ckprog" data-lvl="${ckPct >= 100 ? "full" : ckPct >= 67 ? "high" : ckPct >= 34 ? "mid" : "low"}"><div class="ckbar">${ckPct ? `<i style="width:${ckPct}%"></i>` : ""}</div><span class="ckpct">${ckPct >= 100 ? `<i class="fa-solid fa-check" aria-hidden="true"></i>` : ""}${ckPct}%</span></div>` : ""}
+        </span>
+        <span class="age${stale?" stale":""}" title="${AGING_TIP}">${wdur(t.createdAt, done ? t.doneAt : now)}<small>${done?"took":"open"}</small></span>
+      </button>`;
+    if (openId === t.id){
+      const log = (t.log||[]).slice().reverse();
+      html += `<div class="detail">
+        <form class="edit-row" data-edit="${t.id}" style="padding-top:10px">
+          <input id="edit-title-${t.id}" value="${esc(t.title)}" aria-label="Task title" placeholder="Task title" required style="flex:2 1 260px">
+          <input id="edit-group-${t.id}" value="${esc(t.group||"")}" aria-label="Group" placeholder="Group" list="groupList" style="flex:0 1 150px">
+          <input id="edit-cat-${t.id}" value="${esc(t.category||"")}" aria-label="Category" placeholder="Category" list="catList">
+          ${ibtn("floppy-disk", "Save title", "", "save").replace('type="button"', 'type="submit"')}
+        </form>
+        <div class="controls">
+          <span class="lbl">Status</span>
+          ${Object.keys(STATUS).map(s => `<button type="button" class="ghost pill s-${s}" data-status="${s}" data-id="${t.id}" ${t.status===s?'aria-current="true" style="outline:2px solid currentColor"':""}>${STATUS[s].label}</button>`).join("")}
+          <span class="spacer"></span>
+          ${delBtn(`data-del="${t.id}"`, armedDelete===t.id, "Delete task")}
+        </div>
+        <div class="controls">
+          <span class="lbl">Priority</span>
+          ${Object.keys(PRIO).map(k => `<button type="button" class="prb pr-${k}${p===k?" on":""}" data-prio="${k}" data-id="${t.id}">${PRIO[k].label}</button>`).join("")}
+          <span class="spacer"></span>
+          <span class="lbl">Due</span>
+          <input type="date" id="due-${t.id}" data-duepick="${t.id}" value="${esc(t.due||"")}" aria-label="Due date">
+        </div>
+        <div class="controls" style="padding-top:0">
+          <span class="lbl">Started</span>
+          <input type="date" id="start-${t.id}" data-startpick="${t.id}" value="${esc(ganttInfo(t).begin)}" aria-label="Start date (Gantt begin date)">
+          ${t.queued
+            ? `<span class="nothint">In queue: no begin date or days counted for the task. Checklist ticks are still recorded. Pick a date when you start.</span>`
+            : `<span class="nothint">Gantt begin date. Set when you first tick a checklist item; change it if the work started earlier. Clear the date to put the task in the queue.</span>`}
+          ${(() => {
+            const gone = ["checklist", "db", "code", "bugs"].filter(k => secHidden(t, k));
+            return gone.length ? `<span class="secplus"><span class="secopts" hidden>${gone.map(k => `<button type="button" class="ghost" data-secadd="${k}" data-id="${t.id}">${SEC_LABEL[k]}</button>`).join("")}</span><button type="button" class="ghost secplusbtn" data-secplus aria-expanded="false" aria-label="Add a section back" title="Add a section back: ${gone.map(k => SEC_LABEL[k]).join(", ")}">+</button></span>` : "";
+          })()}
+        </div>
+        ${secHidden(t, "checklist") ? "" : `<div>
+          ${secHead("checklist", "Checklist", ck.length ? (cks.n ? `${ckDone}/${cks.n} done · ${ckPct}%${skipNote}` : "all skipped") : "", t)}
+          <div class="secbody"${secCollapsed.checklist ? " hidden" : ""}>
+          <div class="cklist">
+            ${ck.map(c => {
+              const key = t.id + ":" + c.id;
+              if (ckEditKey === key){
+                return `<div class="ckitem">
+                  <input type="text" id="ckedit-text-${c.id}" value="${esc(c.text)}" aria-label="Edit checklist item" style="flex:1">
+                  <input type="date" id="ckedit-start-${c.id}" value="${esc(itemDates(c).begin)}" aria-label="Start date" title="Start date (the end date is the day you tick it)" style="flex:0 0 auto;padding:4px 6px;font-size:13px">
+                  ${ibtn("floppy-disk", "Save", `data-cksave="${c.id}" data-id="${t.id}"`, "save sm")}
+                  ${ibtn("xmark", "Close", `data-ckeditcancel="1"`, "sm")}
+                </div>`;
+              }
+              return `<div class="ckitem${c.done?" done":""}${c.skipped?" skipped":""}" data-ckrow="${c.id}">
+              ${ck.length > 1 ? `<button type="button" class="ckgrip" draggable="true" data-ckgrip="${c.id}" data-id="${t.id}" title="Drag to reorder (or press ↑ / ↓ while focused)" aria-label="Reorder ${esc(c.text)}">${ic("grip-vertical")}</button>` : ""}
+              ${c.skipped
+                ? `<span class="check skip" aria-hidden="true">–</span>`
+                : `<button type="button" class="check${c.done?" on":""}" data-cktoggle="${c.id}" data-id="${t.id}" aria-pressed="${c.done}" aria-label="${c.done?"Done. Click to undo":"Mark done"}: ${esc(c.text)}">${CHECK}</button>`}
+              <span class="ckitem-text">${esc(c.text)}${c.skipped ? ` <span class="skiptag">skipped · not counted</span>` : ""}${c.startDate && !c.skipped ? ` <span class="nothint">· from ${esc(fmtD(c.startDate))}</span>` : ""}</span>
+              ${c.done ? "" : ibtn(c.skipped ? "rotate-left" : "forward", c.skipped ? "Include (count it in the completion % again)" : "Skip (keep it in the list but leave it out of the completion %)", `data-ckskip="${c.id}" data-id="${t.id}"`, "sm")}
+              ${ibtn("pen-to-square", "Edit", `data-ckedit="${key}" data-id="${t.id}"`, "edit sm")}
+              ${ibtn("trash-can", "Delete", `data-ckdel="${c.id}" data-id="${t.id}"`, "del sm")}
+            </div>`;
+            }).join("")}
+          </div>
+          <form class="ckadd" data-ckadd="${t.id}"${addOpen.has(t.id + ":checklist") ? "" : " hidden"}>
+            <input type="text" id="ckinput-${t.id}" placeholder="Add an item, e.g. Send draft to manager" aria-label="Checklist item">
+            ${ibtn("plus", "Add item", "", "add").replace('type="button"', 'type="submit"')}
+          </form>
+          </div>
+        </div>`}
+        ${changeSectionHTML(t, "dbChanges", "Database changes", DB_TYPES, DB_ORDER, "e.g. dbo.Orders")}
+        ${changeSectionHTML(t, "codeChanges", "Code changes", CODE_TYPES, CODE_ORDER, "e.g. OrdersController")}
+        ${bugsSectionHTML(t)}
+        <div>
+          ${secHead("log", "Log", log.length ? `${log.length} entr${log.length > 1 ? "ies" : "y"}` : "")}
+          <div class="secbody"${secCollapsed.log ? " hidden" : ""} style="display:flex;flex-direction:column;gap:14px">
+            <form class="note-form" data-note="${t.id}">
+              <textarea id="note-${t.id}" rows="1" placeholder="Add an update, e.g. Sent SQL change to DBA, waiting for confirmation"></textarea>
+              <button class="btn" type="submit">Log</button>
+            </form>
+            <ol class="timeline">
+              ${log.map(l => `<li class="${l.kind==="event"?"ev":""}"><time>${fmtDate(l.at)}</time><span class="${l.kind==="event"?"ev-text":""}">${esc(l.text)}</span></li>`).join("")}
+            </ol>
+          </div>
+        </div>
+      </div>`;
+    }
+    return html + `</div>`;
+  }
+
+  // ---------- events ----------
+  $("#addForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const title = $("#newTitle").value.trim(); if (!title) return;
+    addTask(title, $("#newCat").value.trim(), $("#newPrio").value, $("#newDue").value, $("#newGroup").value);
+    $("#newTitle").value = ""; $("#newGroup").value = ""; $("#newDue").value = ""; $("#newPrio").value = "med"; $("#newTitle").focus();
+    if (!["open","all","todo"].includes(filter)) { filter = "open"; store.set("ttE.filter", filter); render(); }
+  });
+  document.querySelectorAll(".chip[data-f]").forEach(c => c.addEventListener("click", () => { filter = c.dataset.f; store.set("ttE.filter", filter); render(); }));
+  document.querySelectorAll(".stat[data-jump]").forEach(c => c.addEventListener("click", () => { filter = c.dataset.jump; store.set("ttE.filter", filter); render(); }));
+  $("#search").addEventListener("input", e => { query = e.target.value; render(); });
+  $("#sort").addEventListener("change", e => { store.set("ttE.sort", e.target.value); render(); });
+
+  $("#list").addEventListener("click", e => {
+    const tog = e.target.closest("[data-toggle]");
+    if (tog){ openId = openId === tog.dataset.toggle ? null : tog.dataset.toggle; armedDelete = null; render(); return; }
+    const sh = e.target.closest("[data-sec]");
+    if (sh){
+      const k = sh.dataset.sec; secCollapsed[k] = !secCollapsed[k]; store.set("ttE.secCollapsed", secCollapsed);
+      sh.setAttribute("aria-expanded", String(!secCollapsed[k]));
+      sh.querySelector(".seccaret").textContent = secCollapsed[k] ? "▸" : "▾";
+      sh.closest(".sechwrap").nextElementSibling.hidden = secCollapsed[k];
+      return;
+    }
+    const sat = e.target.closest("[data-secaddtoggle]");
+    if (sat){
+      const k = sat.dataset.secaddtoggle, key = sat.dataset.id + ":" + k;
+      if (addOpen.has(key)) addOpen.delete(key);
+      else { addOpen.add(key); secCollapsed[k] = false; store.set("ttE.secCollapsed", secCollapsed); }
+      render();
+      if (addOpen.has(key)){
+        const inp = document.getElementById(k === "checklist" ? "ckinput-" + sat.dataset.id : k === "bugs" ? "bginput-" + sat.dataset.id : "chinput-" + (k === "db" ? "dbChanges" : "codeChanges") + "-" + sat.dataset.id);
+        if (inp) inp.focus();
+      }
+      return;
+    }
+    const srm = e.target.closest("[data-secrm]");
+    if (srm){
+      const t = tasks.find(x => x.id === srm.dataset.id), k = srm.dataset.secrm;
+      if (t && SEC_ITEMS[k] && !(SEC_ITEMS[k](t) || []).length && !secHidden(t, k)){
+        t.hiddenSecs = (t.hiddenSecs || []).concat(k); t.updatedAt = Date.now();
+        render(); writeTask(t);
+      }
+      return;
+    }
+    const spb = e.target.closest("[data-secplus]");
+    if (spb){
+      const opts = spb.previousElementSibling; opts.hidden = !opts.hidden;
+      spb.textContent = opts.hidden ? "+" : "×"; spb.setAttribute("aria-expanded", String(!opts.hidden));
+      return;
+    }
+    const sad = e.target.closest("[data-secadd]");
+    if (sad){
+      const t = tasks.find(x => x.id === sad.dataset.id), k = sad.dataset.secadd;
+      if (t){
+        t.hiddenSecs = (t.hiddenSecs || []).filter(x => x !== k); t.updatedAt = Date.now();
+        secCollapsed[k] = false; store.set("ttE.secCollapsed", secCollapsed);   // open it, ready for the first item
+        render(); writeTask(t);
+      }
+      return;
+    }
+    const tgh = e.target.closest("[data-tgroup]");
+    if (tgh){
+      const k = tgh.dataset.tgroup; taskGroupCollapsed[k] = !taskGroupCollapsed[k]; store.set("ttE.taskGroups", taskGroupCollapsed);
+      tgh.setAttribute("aria-expanded", String(!taskGroupCollapsed[k]));
+      tgh.querySelector(".chgcaret").textContent = taskGroupCollapsed[k] ? "▸" : "▾";
+      tgh.parentElement.nextElementSibling.hidden = taskGroupCollapsed[k];
+      return;
+    }
+    const cg = e.target.closest("[data-chgroup]");
+    if (cg){
+      const k = cg.dataset.chgroup; typeCollapsed[k] = !typeCollapsed[k]; store.set("ttE.typeCollapsed", typeCollapsed);
+      cg.setAttribute("aria-expanded", String(!typeCollapsed[k]));
+      cg.querySelector(".chgcaret").textContent = typeCollapsed[k] ? "▸" : "▾";
+      cg.closest("tbody").querySelectorAll("tr[data-grp]").forEach(tr => { if (tr.dataset.grp === k) tr.hidden = typeCollapsed[k]; });
+      return;
+    }
+    const st = e.target.closest("[data-status]");
+    if (st){ const t = tasks.find(x => x.id === st.dataset.id); if (t) setStatus(t, st.dataset.status); return; }
+    const pr = e.target.closest("[data-prio]");
+    if (pr){ const t = tasks.find(x => x.id === pr.dataset.id); if (t) setPriority(t, pr.dataset.prio); return; }
+    const du = e.target.closest("button[data-due]");
+    if (du){ const t = tasks.find(x => x.id === du.dataset.id); if (t) setDue(t, du.dataset.due); return; }
+    const ckt = e.target.closest("[data-cktoggle]");
+    if (ckt){ const t = tasks.find(x => x.id === ckt.dataset.id); if (t) toggleChecklistItem(t, ckt.dataset.cktoggle); return; }
+    const ckd = e.target.closest("[data-ckdel]");
+    if (ckd){ const t = tasks.find(x => x.id === ckd.dataset.id); if (t) removeChecklistItem(t, ckd.dataset.ckdel); return; }
+    const cksk = e.target.closest("[data-ckskip]");
+    if (cksk){ const t = tasks.find(x => x.id === cksk.dataset.id); if (t) toggleSkipChecklistItem(t, cksk.dataset.ckskip); return; }
+    const cke = e.target.closest("[data-ckedit]");
+    if (cke){ ckEditKey = cke.dataset.ckedit; render(); return; }
+    const cks = e.target.closest("[data-cksave]");
+    if (cks){
+      const t = tasks.find(x => x.id === cks.dataset.id);
+      const val = document.getElementById("ckedit-text-"+cks.dataset.cksave).value.trim();
+      const start = document.getElementById("ckedit-start-"+cks.dataset.cksave).value;
+      if (t && val) saveChecklistItem(t, cks.dataset.cksave, val, start);
+      return;
+    }
+    const ckc = e.target.closest("[data-ckeditcancel]");
+    if (ckc){ ckEditKey = null; render(); return; }
+    const bgt = e.target.closest("[data-bgtoggle]");
+    if (bgt){ const t = tasks.find(x => x.id === bgt.dataset.id), b = t && (t.bugs||[]).find(x => x.id === bgt.dataset.bgtoggle); if (b) setBugStatus(t, b.id, bgStat(b) === "fixed" ? "open" : "fixed"); return; }
+    const bgo = e.target.closest("[data-bgopen]");
+    if (bgo){ const id = bgo.dataset.bgopen; if (bgOpen.has(id)) bgOpen.delete(id); else bgOpen.add(id); render(); return; }
+    const bgtp = e.target.closest("[data-bgtp]");
+    if (bgtp){ const k = bgtp.dataset.bgtp + "\u0001" + bgtp.dataset.tag; bgTagPick = bgTagPick === k ? null : k; render(); return; }
+    const bgtd = e.target.closest("[data-bgtd]");
+    if (bgtd){ const t = tasks.find(x => x.id === bgtd.dataset.id); if (t) removeBugTag(t, bgtd.dataset.bgtd, bgtd.dataset.tag); return; }
+    const bgtc = e.target.closest("[data-bgtc]");
+    if (bgtc){ setTagColor(bgtc.dataset.tag, bgtc.dataset.bgtc); return; }
+    const bgst = e.target.closest("[data-bgst]");
+    if (bgst){ const t = tasks.find(x => x.id === bgst.dataset.id); if (t) setBugStatus(t, bgst.dataset.bug, bgst.dataset.bgst); return; }
+    const bgd = e.target.closest("[data-bgdel]");
+    if (bgd){ const t = tasks.find(x => x.id === bgd.dataset.id); if (t) removeBug(t, bgd.dataset.bgdel); return; }
+    const bge = e.target.closest("[data-bgedit]");
+    if (bge){ bgEditKey = bge.dataset.bgedit; render(); const i = document.getElementById("bgedit-" + bgEditKey.split(":")[1]); if (i) i.focus(); return; }
+    const bgs = e.target.closest("[data-bgsave]");
+    if (bgs){
+      const t = tasks.find(x => x.id === bgs.dataset.id), val = document.getElementById("bgedit-" + bgs.dataset.bgsave).value.trim();
+      const dv = k => { const el = document.getElementById("bgedit-" + k + "-" + bgs.dataset.bgsave); return el ? el.value : ""; };
+      if (t && val) saveBug(t, bgs.dataset.bgsave, val, dv("raised"), dv("fixed"));
+      return;
+    }
+    if (e.target.closest("[data-bgeditcancel]")){ bgEditKey = null; render(); return; }
+    const chd = e.target.closest("[data-chdel]");
+    if (chd){ const [field,id] = chd.dataset.chdel.split(":"); const t = tasks.find(x => x.id === chd.dataset.id); if (t) removeChangeItem(t, field, id); return; }
+    const che = e.target.closest("[data-chedit]");
+    if (che){ chEditKey = che.dataset.chedit; render(); return; }
+    const chs = e.target.closest("[data-chsave]");
+    if (chs){
+      const [field,id] = chs.dataset.chsave.split(":");
+      const t = tasks.find(x => x.id === chs.dataset.id);
+      const type = document.getElementById("che-type-"+id).value;
+      const name = document.getElementById("che-name-"+id).value.trim();
+      const details = document.getElementById("che-details-"+id).value.trim();
+      if (t && name) saveChangeItem(t, field, id, type, name, details);
+      return;
+    }
+    const chc = e.target.closest("[data-cheditcancel]");
+    if (chc){ chEditKey = null; render(); return; }
+    const del = e.target.closest("[data-del]");
+    if (del){
+      if (armedDelete === del.dataset.del){ armedDelete = null; openId = null; removeTask(del.dataset.del); }
+      else { armedDelete = del.dataset.del; render(); }
+    }
+  });
+  $("#list").addEventListener("submit", e => {
+    e.preventDefault();
+    const ckf = e.target.closest("[data-ckadd]");
+    if (ckf){
+      const t = tasks.find(x => x.id === ckf.dataset.ckadd); const inp = ckf.querySelector("input");
+      const text = inp.value.trim(); if (t && text) addChecklistItem(t, text);
+      return;
+    }
+    const bgtg = e.target.closest("[data-bgtag]");
+    if (bgtg){
+      const t = tasks.find(x => x.id === bgtg.dataset.id), inp = bgtg.querySelector("input");
+      if (t) addBugTag(t, bgtg.dataset.bgtag, inp.value);
+      return;
+    }
+    const bgn = e.target.closest("[data-bgnote]");
+    if (bgn){
+      const t = tasks.find(x => x.id === bgn.dataset.id), text = bgn.querySelector("textarea").value.trim();
+      if (t && text) addBugNote(t, bgn.dataset.bgnote, text);
+      return;
+    }
+    const bgf = e.target.closest("[data-bgadd]");
+    if (bgf){
+      const t = tasks.find(x => x.id === bgf.dataset.bgadd), text = bgf.querySelector("input").value.trim();
+      if (t && text) addBug(t, text);
+      return;
+    }
+    const chf = e.target.closest("[data-chadd]");
+    if (chf){
+      const field = chf.dataset.chadd; const t = tasks.find(x => x.id === chf.dataset.id);
+      const sel = chf.querySelector("select"); const inputs = chf.querySelectorAll("input");
+      const name = inputs[0].value.trim(); const details = inputs[1].value.trim();
+      if (t && name) addChangeItem(t, field, sel.value, name, details);
+      return;
+    }
+    const nf = e.target.closest("[data-note]");
+    if (nf){
+      const t = tasks.find(x => x.id === nf.dataset.note); const ta = nf.querySelector("textarea");
+      const text = ta.value.trim(); if (t && text){ delete drafts[t.id]; addNote(t, text); const n = document.getElementById("note-"+t.id); if (n) n.focus(); }
+      return;
+    }
+    const ef = e.target.closest("[data-edit]");
+    if (ef){
+      const t = tasks.find(x => x.id === ef.dataset.edit);
+      const title = document.getElementById("edit-title-"+t.id).value.trim();
+      if (t && title) editTask(t, title, document.getElementById("edit-cat-"+t.id).value.trim(), document.getElementById("edit-group-"+t.id).value);
+    }
+  });
+  $("#list").addEventListener("input", e => { if (e.target.matches("textarea[id^=note-]")) drafts[e.target.id.slice(5)] = e.target.value; });
+  $("#list").addEventListener("change", e => {
+    if (e.target.matches("[data-duepick]")){ const t = tasks.find(x => x.id === e.target.dataset.duepick); if (t) setDue(t, e.target.value); }
+    if (e.target.matches("[data-startpick]")){ const t = tasks.find(x => x.id === e.target.dataset.startpick); if (t) setStartDate(t, e.target.value); }
+  });
+  $("#list").addEventListener("keydown", e => {
+    if (e.target.matches("textarea[id^=note-], textarea[id^=bgnote-]") && e.key === "Enter" && !e.shiftKey){ e.preventDefault(); e.target.form.requestSubmit(); }
+    const grip = e.target.closest && e.target.closest("[data-ckgrip]");
+    if (grip && (e.key === "ArrowUp" || e.key === "ArrowDown")){
+      e.preventDefault();
+      const t = tasks.find(x => x.id === grip.dataset.id); if (!t) return;
+      const field = grip.dataset.field || "checklist";
+      const list = t[field] || [], i = list.findIndex(c => c.id === grip.dataset.ckgrip);
+      const neighbour = list[i + (e.key === "ArrowUp" ? -1 : 1)]; if (!neighbour) return;
+      if (moveChecklistItem(t, grip.dataset.ckgrip, neighbour.id, e.key === "ArrowDown", field)){
+        const again = document.querySelector(`[data-ckgrip="${grip.dataset.ckgrip}"]`); if (again) again.focus();
+      }
+    }
+  });
+
+  // The "+" options in a task's Started row close when you click elsewhere or press Escape.
+  function closeSecPlus(except){
+    document.querySelectorAll(".secopts:not([hidden])").forEach(o => {
+      if (except && o.parentElement.contains(except)) return;
+      o.hidden = true; const b = o.nextElementSibling; if (b){ b.textContent = "+"; b.setAttribute("aria-expanded", "false"); }
+    });
+  }
+  document.addEventListener("click", e => closeSecPlus(e.target));
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeSecPlus(null); });
+
+  // Drag a checklist item by its handle to reorder it.
+  let ckDrag = null;
+  const clearDropMarks = () => document.querySelectorAll(".ckitem.drop-before,.ckitem.drop-after,.ckitem.dragging").forEach(r => r.classList.remove("drop-before","drop-after","dragging"));
+  $("#list").addEventListener("dragstart", e => {
+    const g = e.target.closest && e.target.closest("[data-ckgrip]"); if (!g) return;
+    const row = g.closest(".ckitem");
+    ckDrag = {tid:g.dataset.id, id:g.dataset.ckgrip, field:g.dataset.field || "checklist"};
+    e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", ckDrag.id);
+    if (row){ e.dataTransfer.setDragImage(row, 12, 12); setTimeout(() => row.classList.add("dragging"), 0); }
+  });
+  $("#list").addEventListener("dragover", e => {
+    if (!ckDrag) return;
+    const row = e.target.closest(".ckitem[data-ckrow]"); if (!row) return;
+    const mine = row.closest(".cklist").querySelector(`[data-ckgrip="${ckDrag.id}"]`); if (!mine) return;   // only within the same checklist
+    e.preventDefault(); e.dataTransfer.dropEffect = "move";
+    const r = row.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2;
+    document.querySelectorAll(".ckitem.drop-before,.ckitem.drop-after").forEach(x => x.classList.remove("drop-before","drop-after"));
+    if (row.dataset.ckrow !== ckDrag.id) row.classList.add(after ? "drop-after" : "drop-before");
+  });
+  $("#list").addEventListener("drop", e => {
+    if (!ckDrag) return;
+    const row = e.target.closest(".ckitem[data-ckrow]"); if (!row) return;
+    e.preventDefault();
+    const r = row.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2;
+    const t = tasks.find(x => x.id === ckDrag.tid), id = ckDrag.id, field = ckDrag.field;
+    ckDrag = null; clearDropMarks();
+    if (t) moveChecklistItem(t, id, row.dataset.ckrow, after, field);
+  });
+  $("#list").addEventListener("dragend", () => { ckDrag = null; clearDropMarks(); });
+
+  // ---------- daily items ----------
+  const DAYS = ["S","M","T","W","T","F","S"];
+  const pad = n => String(n).padStart(2,"0");
+  const dkey = d => d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+  const nowHM = () => { const d = new Date(); return pad(d.getHours())+":"+pad(d.getMinutes()); };
+  const isDue = (it, d) => it.repeat === "daily" || (d.getDay() >= 1 && d.getDay() <= 5);
+  const fmtTime = hm => { const [h,m] = hm.split(":").map(Number); const d = new Date(); d.setHours(h,m,0,0);
+    return d.toLocaleTimeString(undefined,{hour:"numeric", minute:"2-digit"}); };
+  const CHECK = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>`;
+
+  function streak(it){
+    const d = new Date(); d.setHours(0,0,0,0);
+    const created = new Date(it.createdAt); created.setHours(0,0,0,0);
+    if (!(it.done||{})[dkey(d)]) d.setDate(d.getDate()-1);
+    let n = 0;
+    for (let i = 0; i < 400; i++){
+      if (d < created && !(it.done||{})[dkey(d)]) break;
+      if (isDue(it, d)){ if ((it.done||{})[dkey(d)]) n++; else break; }
+      d.setDate(d.getDate()-1);
+    }
+    return n;
+  }
+  function toggleDay(it, key){
+    const done = Object.assign({}, it.done||{});
+    if (done[key]) delete done[key]; else done[key] = Date.now();
+    it.done = done; it.updatedAt = Date.now();
+    render(); saveAll();
+  }
+  function addDaily(title, repeat, remindAt){
+    const now = Date.now();
+    dailies.push({id:"d"+newId().slice(1), title, repeat, remindAt:remindAt||"", createdAt:now, updatedAt:now, done:{}});
+    render(); saveAll();
+  }
+
+  function renderDaily(){
+    const today = new Date(); today.setHours(0,0,0,0);
+    const tkey = dkey(today), hm = nowHM();
+    const dueToday = dailies.filter(it => isDue(it, today));
+    const doneToday = dueToday.filter(it => (it.done||{})[tkey]).length;
+    $("#dailyCount").innerHTML = dailies.length
+      ? `<b>${doneToday}</b> of ${dueToday.length} done today`
+      : "Things you repeat every day. Log once, tick each day.";
+    $("#dailyMeter").style.width = dueToday.length ? (100*doneToday/dueToday.length) + "%" : "0";
+
+    const order = dailies.slice().sort((a,b) =>
+      (isDue(b,today) - isDue(a,today)) ||
+      (!!(a.done||{})[tkey] - !!(b.done||{})[tkey]) ||
+      ((a.remindAt||"99:99") < (b.remindAt||"99:99") ? -1 : (a.remindAt||"99:99") > (b.remindAt||"99:99") ? 1 : 0) ||
+      (a.createdAt - b.createdAt));
+
+    $("#dailyList").innerHTML = order.map(it => {
+      const due = isDue(it, today), done = !!(it.done||{})[tkey];
+      const late = due && !done && it.remindAt && it.remindAt <= hm;
+      let html = `<div class="drow${done?" isdone":""}${!due?" off":""}">
+        <button type="button" class="check${done?" on":""}" data-dday="${tkey}" data-id="${it.id}" ${!due && !done ? "disabled" : ""}
+          aria-pressed="${done}" aria-label="${done ? "Done today. Click to undo" : "Mark done for today"}: ${esc(it.title)}">${CHECK}</button>
+        <div>
+          <div class="title">${esc(it.title)}</div>
+          <div class="meta">
+            ${!due ? `<span>Not due today</span>` : done ? `<span>Done at ${new Date(it.done[tkey]).toLocaleTimeString(undefined,{hour:"numeric", minute:"2-digit"})}</span>` : ""}
+            ${it.remindAt ? `<span class="remtime${late?" late":""}">Reminder ${fmtTime(it.remindAt)}${late?" · overdue":""}</span>` : ""}
+            <span>${it.repeat === "daily" ? "Every day" : "Weekdays"}</span>
+          </div>
+        </div>
+        <div class="dside">${dEditId===it.id ? ibtn("xmark", "Close", `data-dedit="${it.id}"`) : ibtn("pen-to-square", "Edit", `data-dedit="${it.id}"`, "edit")}</div>`;
+      if (dEditId === it.id){
+        html += `<form class="dedit" data-dsave="${it.id}">
+          <input type="text" id="de-title-${it.id}" value="${esc(it.title)}" aria-label="Daily item name" required>
+          <select id="de-rep-${it.id}" aria-label="Repeat">
+            <option value="weekdays"${it.repeat!=="daily"?" selected":""}>Weekdays (Mon–Fri)</option>
+            <option value="daily"${it.repeat==="daily"?" selected":""}>Every day</option>
+          </select>
+          <label class="nothint" for="de-time-${it.id}">Remind at <input type="time" id="de-time-${it.id}" value="${esc(it.remindAt||"")}"></label>
+          ${ibtn("floppy-disk", "Save", "", "save").replace('type="button"', 'type="submit"')}
+          ${ibtn("xmark", "Close", `data-dedit="${it.id}"`)}
+          <span class="spacer" style="flex:1"></span>
+          ${delBtn(`data-ddel="${it.id}"`, dArmed===it.id, "Delete")}
+        </form>`;
+      }
+      return html + `</div>`;
+    }).join("");
+    checkReminders();
+  }
+
+  $("#dailyForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const title = $("#dTitle").value.trim(); if (!title) return;
+    addDaily(title, $("#dRepeat").value, $("#dTime").value);
+    $("#dTitle").value = ""; $("#dTime").value = ""; $("#dTitle").focus();
+  });
+  $("#dailyList").addEventListener("click", e => {
+    const day = e.target.closest("[data-dday]");
+    if (day){ const it = dailies.find(x => x.id === day.dataset.id); if (it) toggleDay(it, day.dataset.dday); return; }
+    const ed = e.target.closest("[data-dedit]");
+    if (ed){ dEditId = dEditId === ed.dataset.dedit ? null : ed.dataset.dedit; dArmed = null; render(); return; }
+    const del = e.target.closest("[data-ddel]");
+    if (del){
+      if (dArmed === del.dataset.ddel){ dailies = dailies.filter(x => x.id !== del.dataset.ddel); dArmed = dEditId = null; render(); saveAll(); }
+      else { dArmed = del.dataset.ddel; render(); }
+    }
+  });
+  $("#dailyList").addEventListener("submit", e => {
+    e.preventDefault();
+    const f = e.target.closest("[data-dsave]"); if (!f) return;
+    const it = dailies.find(x => x.id === f.dataset.dsave); if (!it) return;
+    const title = document.getElementById("de-title-"+it.id).value.trim(); if (!title) return;
+    const rem = document.getElementById("de-time-"+it.id).value;
+    if (rem !== it.remindAt){ const s = remState(); delete s.notified[it.id]; delete s.dismissed[it.id]; store.set("ttE.remind", s); }
+    it.title = title; it.repeat = document.getElementById("de-rep-"+it.id).value; it.remindAt = rem;
+    it.updatedAt = Date.now(); dEditId = null; render(); saveAll();
+  });
+
+  // ---------- meetings (weekly standups / one-time meetings) ----------
+  const MEETING_DAYNAMES = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  function newMeetingId(){ return "m" + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+  function meetingNextOccurrence(m, now){
+    const [hh,mm] = (m.time||"09:00").split(":").map(Number);
+    if (m.type === "once"){
+      if (!m.date) return Infinity;
+      const [y,mo,d] = m.date.split("-").map(Number);
+      return new Date(y, mo-1, d, hh, mm, 0, 0).getTime();
+    }
+    const base = new Date(now); base.setHours(hh,mm,0,0);
+    let diff = (Number(m.day) - base.getDay() + 7) % 7;
+    if (diff === 0 && base.getTime() < now) diff = 7;
+    const d = new Date(base); d.setDate(d.getDate() + diff);
+    return d.getTime();
+  }
+  function meetingLabel(m){
+    const t = fmtTime(m.time||"09:00");
+    return m.type === "once" ? "One-time · " + fmtD(m.date) + " · " + t : "Weekly · " + MEETING_DAYNAMES[m.day] + " · " + t;
+  }
+  function addMeeting(title, type, day, date, time, notes){
+    const now = Date.now();
+    meetings.push({id:newMeetingId(), title, type, day:Number(day), date, time, notes:notes||"", createdAt:now, updatedAt:now});
+    renderMeetings(); saveAll();
+  }
+  function removeMeeting(id){ meetings = meetings.filter(x => x.id !== id); renderMeetings(); saveAll(); }
+
+  let mEditId = null;
+  function saveMeeting(m, fields){ Object.assign(m, fields); m.updatedAt = Date.now(); mEditId = null; renderMeetings(); saveAll(); }
+  function meetingRowHTML(m){
+    const past = m.type === "once" && meetingNextOccurrence(m, Date.now()) < Date.now();
+    const editing = mEditId === m.id, once = m.type === "once";
+    let html = `<div class="mrow${past?" past":""}">
+      <div>
+        <div class="title">${esc(m.title)}</div>
+        <div class="meta">
+          <span class="pill ${m.type==="weekly"?"s-progress":"s-todo"}">${m.type==="weekly"?"Weekly":"One-time"}</span>
+          <span>${meetingLabel(m)}</span>
+          ${past ? `<span class="typetag">Past</span>` : ""}
+          ${m.notes ? `<span>${esc(m.notes)}</span>` : ""}
+        </div>
+      </div>
+      <div class="dside">${editing ? ibtn("xmark", "Close", `data-medit="${m.id}"`) : ibtn("pen-to-square", "Edit", `data-medit="${m.id}"`, "edit")}${delBtn(`data-mdel="${m.id}"`, mArmed===m.id, "Delete")}</div>`;
+    if (editing){
+      html += `<form class="dedit" data-msave="${m.id}">
+        <input type="text" id="me-title-${m.id}" value="${esc(m.title)}" aria-label="Meeting title" required>
+        <select id="me-type-${m.id}" data-metype="${m.id}" aria-label="Schedule type">
+          <option value="weekly"${!once?" selected":""}>Weekly</option>
+          <option value="once"${once?" selected":""}>One-time</option>
+        </select>
+        <select id="me-day-${m.id}" aria-label="Day of week"${once ? " hidden" : ""}>
+          ${MEETING_DAYNAMES.map((d, i) => `<option value="${i}"${Number(m.day) === i ? " selected" : ""}>${d}</option>`).join("")}
+        </select>
+        <input type="date" id="me-date-${m.id}" value="${esc(m.date||"")}" aria-label="Date"${once ? "" : " hidden"}>
+        <input type="time" id="me-time-${m.id}" value="${esc(m.time||"")}" aria-label="Time">
+        <input type="text" id="me-notes-${m.id}" value="${esc(m.notes||"")}" placeholder="Notes (optional)" aria-label="Notes">
+        ${ibtn("floppy-disk", "Save", "", "save").replace('type="button"', 'type="submit"')}
+        ${ibtn("xmark", "Close", `data-medit="${m.id}"`)}
+      </form>`;
+    }
+    return html + `</div>`;
+  }
+
+  function meetingVisible(r){
+    if (meetingFilter === "past") return r.past;
+    if (meetingFilter === "all") return true;
+    return !r.past;
+  }
+  function renderMeetings(){
+    const now = Date.now();
+    const rows = meetings.map(m => ({m, next: meetingNextOccurrence(m, now), past: m.type==="once" && meetingNextOccurrence(m, now) < now}));
+    rows.sort((a,b) => (a.past - b.past) || (a.past ? b.next - a.next : a.next - b.next));
+    const upcoming = rows.filter(r => !r.past).length;
+    $("#meetingsCount").innerHTML = meetings.length
+      ? `<b>${upcoming}</b> upcoming`
+      : "Weekly standups and one-time meetings, so you don't have to remember the time.";
+    document.querySelectorAll("#meetingsFilterBar .chip[data-mf]").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.mf === meetingFilter)));
+    const visRows = rows.filter(meetingVisible);
+    $("#meetingsList").innerHTML = visRows.length
+      ? visRows.map(r => meetingRowHTML(r.m)).join("")
+      : `<div class="empty"><strong>${meetings.length ? "Nothing here" : "No meetings yet"}</strong>${meetings.length ? "No meetings match this filter." : "Add one below."}</div>`;
+  }
+  document.querySelectorAll("#meetingsFilterBar .chip[data-mf]").forEach(c => c.addEventListener("click", () => {
+    meetingFilter = c.dataset.mf; store.set("ttE.meetingFilter", meetingFilter); renderMeetings();
+  }));
+
+  function updateMeetingFieldsVisibility(){
+    const isOnce = $("#mType").value === "once";
+    $("#mDay").hidden = isOnce;
+    $("#mDate").hidden = !isOnce;
+  }
+  $("#mType").addEventListener("change", updateMeetingFieldsVisibility);
+  updateMeetingFieldsVisibility();
+  $("#meetingForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const title = $("#mTitle").value.trim(); if (!title) return;
+    const type = $("#mType").value;
+    if (type === "once" && !$("#mDate").value){ $("#mDate").focus(); return; }
+    addMeeting(title, type, $("#mDay").value, $("#mDate").value, $("#mTime").value, $("#mNotes").value.trim());
+    $("#mTitle").value = ""; $("#mNotes").value = ""; $("#mTitle").focus();
+  });
+  $("#meetingsList").addEventListener("click", e => {
+    const ed = e.target.closest("[data-medit]");
+    if (ed){ mEditId = mEditId === ed.dataset.medit ? null : ed.dataset.medit; mArmed = null; renderMeetings(); return; }
+    const del = e.target.closest("[data-mdel]");
+    if (del){
+      if (mArmed === del.dataset.mdel){ mArmed = null; mEditId = null; removeMeeting(del.dataset.mdel); }
+      else { mArmed = del.dataset.mdel; renderMeetings(); }
+    }
+  });
+  $("#meetingsList").addEventListener("change", e => {
+    const t = e.target.closest("[data-metype]"); if (!t) return;
+    const id = t.dataset.metype, once = t.value === "once";
+    document.getElementById("me-day-" + id).hidden = once;
+    document.getElementById("me-date-" + id).hidden = !once;
+  });
+  $("#meetingsList").addEventListener("submit", e => {
+    e.preventDefault();
+    const f = e.target.closest("[data-msave]"); if (!f) return;
+    const m = meetings.find(x => x.id === f.dataset.msave); if (!m) return;
+    const g = k => document.getElementById("me-" + k + "-" + m.id);
+    const title = g("title").value.trim(); if (!title) return;
+    const type = g("type").value;
+    if (type === "once" && !g("date").value){ g("date").hidden = false; g("date").focus(); return; }
+    saveMeeting(m, {title, type, day:Number(g("day").value), date:g("date").value, time:g("time").value || "09:00", notes:g("notes").value.trim()});
+  });
+
+  // ---------- issues (bugs raised, fixed, verified) ----------
+  const ISSUE_STATUS = { open:{label:"Open"}, progress:{label:"In Progress"}, hold:{label:"On Hold"}, fixed:{label:"Fixed"}, closed:{label:"Closed"} };
+  const ISSUE_PILLCLASS = { open:"s-todo", progress:"s-progress", hold:"s-hold", fixed:"s-waiting", closed:"s-done" };
+  function fmtD(d){
+    if (!d) return "";
+    const [y,m,dd] = d.split("-").map(Number);
+    return new Date(y,m-1,dd).toLocaleDateString(undefined,{day:"numeric",month:"short"});
+  }
+  function newIssueId(){ return "i" + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+  const isResolved = s => s === "fixed" || s === "closed";
+  const hmOf = ts => { const d = new Date(ts); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+  function stampTs(date, time){
+    if (!date) return null;
+    const [y,m,d] = date.split("-").map(Number), [hh,mm] = (time || "00:00").split(":").map(Number);
+    return new Date(y, m-1, d, hh, mm).getTime();
+  }
+  function fmtStamp(date, time){ return fmtD(date) + (time ? " " + fmtTime(time) : ""); }
+  // Issues logged before times were tracked: if raised on the day it was logged, use the logged time.
+  function issueRaisedTime(it){
+    return it.raisedTime || (it.raisedDate && it.raisedDate === dkey(new Date(it.createdAt)) ? hmOf(it.createdAt) : "");
+  }
+  function issueDuration(it){
+    const rt = issueRaisedTime(it), start = stampTs(it.raisedDate, rt);
+    if (start == null) return null;
+    const done = isResolved(it.status);
+    if (done && !it.completeDate) return null;
+    if (rt && (!done || it.completeTime)){
+      const end = done ? stampTs(it.completeDate, it.completeTime) : Date.now();
+      return {text: wdur(start, end), done};
+    }
+    return dayDuration(it, done);
+  }
+  // No times recorded, so count whole working days (Mon–Fri) between the two dates.
+  function dayDuration(it, done){
+    const a = it.raisedDate, b = done ? it.completeDate : ymd(0);
+    const days = b > a ? workdays(a, b) - 1 : 0;
+    return {text: days <= 0 ? "same day" : days + "d", done};
+  }
+  // Reuse the casing of an existing system so "icrf" and "ICRF" don't become two systems.
+  function canonSystem(s){
+    if (!s) return "";
+    const hit = issues.map(i => i.system).find(x => x && x.toLowerCase() === s.toLowerCase());
+    return hit || s;
+  }
+  // Older records stored "SYSTEM - description" in one field. Split them once; safe to run repeatedly.
+  function splitSystem(text){
+    const m = /^\s*(.{1,40}?)\s+[-–—]\s+(.+)$/.exec(text);
+    if (!m) return null;
+    const system = m[1].trim();
+    if (!system || system.split(/\s+/).length > 5) return null;
+    return {system, issue: m[2].trim()};
+  }
+  // sysTried marks records already checked, so a system you clear on purpose isn't split again.
+  function migrateIssues(){
+    let n = 0;
+    issues.slice().sort((a,b) => (a.createdAt||0) - (b.createdAt||0)).forEach(it => {
+      if (typeof it.system === "string" && (it.system || it.sysTried)) return;
+      const s = splitSystem(it.issue || "");
+      if (s){ it.system = canonSystem(s.system); it.issue = s.issue; n++; } else it.system = "";
+      it.sysTried = true;
+    });
+    return n;
+  }
+  function addIssue(system, issueText, raisedDate, raisedTime, requestedBy){
+    const now = Date.now(), today = ymd(0), date = raisedDate || today;
+    issues.push({id:newIssueId(), system:canonSystem(system), sysTried:true, issue:issueText, requestedBy:(requestedBy || "").trim(), status:"open", raisedDate:date,
+      raisedTime: raisedTime || (date === today ? hmOf(now) : ""),
+      completeDate:"", completeTime:"", verifyBy:"", verifyDate:date, remark:"", changesImplementedDate:"",
+      history:[{at:now, from:"", to:"open"}], createdAt:now, updatedAt:now});
+    renderIssues(); saveAll();
+  }
+  function readIssueForm(it){
+    const g = id => document.getElementById(id + it.id);
+    if (!g("ii-issue-")) return null;
+    const issue = g("ii-issue-").value.trim(); if (!issue) return null;
+    return {
+      system: canonSystem(g("ii-system-").value.trim()), issue, requestedBy: g("ii-rb-").value.trim(),
+      raisedDate: g("ii-raised-").value, raisedTime: g("ii-raisedt-").value,
+      completeDate: g("ii-complete-").value, completeTime: g("ii-completet-").value,
+      changesImplementedDate: g("ii-impl-").value,
+      verifyBy: g("ii-vb-").value.trim(), verifyDate: g("ii-vd-").value || g("ii-raised-").value,   // an empty verify date follows the raised date
+      remark: g("ii-remark-").value.trim()
+    };
+  }
+  function saveIssue(it, fields){
+    Object.assign(it, fields); it.updatedAt = Date.now();
+    renderIssues(); saveAll();
+  }
+  function setIssueStatus(it, status){
+    if (it.status === status) return;
+    const now = Date.now(), prev = it.status;
+    it.history = (it.history || []).concat({at:now, from:prev, to:status});
+    if (isResolved(status) && !isResolved(prev)){
+      if (!it.completeDate){ it.completeDate = ymd(0); it.completeTime = hmOf(now); }
+      else if (!it.completeTime && it.completeDate === ymd(0)) it.completeTime = hmOf(now);
+    } else if (!isResolved(status) && isResolved(prev)){
+      it.completeDate = ""; it.completeTime = "";
+    }
+    it.status = status; it.updatedAt = now;
+    renderIssues(); saveAll();
+  }
+  function removeIssue(id){ issues = issues.filter(x => x.id !== id); pruneAttachments(); renderIssues(); saveAll(); }
+  const fmtSize = n => n < 1024 ? n + " B" : n < 1048576 ? Math.round(n / 1024) + " KB" : (n / 1048576).toFixed(1) + " MB";
+  const ATT_EXT = "pdf xls xlsx xlsm xlsb csv doc docx ppt pptx txt";   // plus any image
+  const ATT_OK = f => f.type.startsWith("image/") || new RegExp("\\.(" + ATT_EXT.replace(/ /g, "|") + ")$", "i").test(f.name);
+  const ATT_ACCEPT = "image/*," + ATT_EXT.split(" ").map(x => "." + x).join(",");
+  // Icon + colour for a non-image file, picked from its extension.
+  function attIcon(name){
+    const x = (name.match(/\.(\w+)$/) || [,""])[1].toLowerCase();
+    if (/^xls/.test(x)) return {icon:"file-excel", color:"var(--done)", bg:"var(--done-soft)"};
+    if (x === "csv") return {icon:"file-csv", color:"var(--done)", bg:"var(--done-soft)"};
+    if (/^doc/.test(x)) return {icon:"file-word", color:"var(--prog)", bg:"var(--prog-soft)"};
+    if (/^ppt/.test(x)) return {icon:"file-powerpoint", color:"var(--stale)", bg:"var(--stale-soft)"};
+    if (x === "pdf") return {icon:"file-pdf", color:"var(--stale)", bg:"var(--stale-soft)"};
+    return {icon:"file-lines", color:"var(--muted)", bg:"var(--sunk)"};
+  }
+  async function addAttachments(it, files){
+    const bad = [];
+    for (const f of files){
+      if (!ATT_OK(f)){ bad.push(f.name + " (type not supported)"); continue; }
+      if (f.size > ATT_MAX){ bad.push(f.name + " (over 5 MB)"); continue; }
+      const id = "a" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const rec = {name: f.name, type: f.type || "application/octet-stream", blob: f};
+      attStore.set(id, rec); await idb.set("att:" + id, rec);
+      it.attachments = (it.attachments || []).concat({id, name: f.name, type: rec.type, size: f.size, addedAt: Date.now()});
+    }
+    if (bad.length) showNotice("Not attached: " + bad.join(", ") + ".");
+    it.updatedAt = Date.now(); renderIssues(); saveAll();
+  }
+  function removeAttachment(it, id){
+    it.attachments = (it.attachments || []).filter(a => a.id !== id); it.updatedAt = Date.now();
+    pruneAttachments(); renderIssues(); saveAll();
+  }
+  function addIssueTag(it, raw){
+    const tag = newTag(raw, it.tags); if (!tag) return;
+    it.tags = (it.tags||[]).concat(tag); it.updatedAt = Date.now();
+    renderIssues(); saveAll();
+    const inp = document.getElementById("itaginput-" + it.id); if (inp) inp.focus();
+  }
+  function removeIssueTag(it, name){
+    it.tags = (it.tags||[]).filter(g => !sameTag(g.name, name)); it.updatedAt = Date.now();
+    if (issueTagPick === it.id + "\u0001" + name) issueTagPick = null;
+    renderIssues(); saveAll();
+  }
+
+  function issueRowHTML(it){
+    const st = ISSUE_STATUS[it.status] ? it.status : "open";
+    const du = issueDuration(it), rt = issueRaisedTime(it);
+    let html = `<div class="row" data-id="${it.id}">
+      <button class="head" type="button" data-itoggle="${it.id}" aria-expanded="${issueOpenId===it.id}">
+        <span class="pill ${ISSUE_PILLCLASS[st]}">${ISSUE_STATUS[st].label}</span>
+        <span>
+          <div class="title">${it.system ? `<span class="systag">${esc(it.system)}</span>` : ""}${esc(it.issue)}${(it.tags||[]).length ? ` <span class="tags" style="display:inline-flex;vertical-align:middle;margin-left:4px">${it.tags.map(tagChip).join("")}</span>` : ""}</div>
+          <div class="meta">
+            ${(it.attachments||[]).length ? `<span title="Attachments">${ic("paperclip")} ${it.attachments.length}</span>` : ""}
+            ${it.requestedBy ? `<span>Requested by ${esc(it.requestedBy)}</span>` : ""}
+            ${it.raisedDate ? `<span>Raised ${fmtStamp(it.raisedDate, rt)}</span>` : ""}
+            ${it.completeDate ? `<span>Completed ${fmtStamp(it.completeDate, it.completeTime)}</span>` : ""}
+            ${it.changesImplementedDate ? `<span>Implemented ${fmtD(it.changesImplementedDate)}</span>` : ""}
+            ${it.verifyBy ? `<span>Verified by ${esc(it.verifyBy)}${it.verifyDate?" on "+fmtD(it.verifyDate):""}</span>` : ""}
+          </div>
+        </span>
+        <span class="age" title="${AGING_TIP}">${du ? `${du.text}<small>${du.done ? "took" : "open"}</small>` : ""}</span>
+      </button>`;
+    if (issueOpenId === it.id){
+      const hist = it.history || [];
+      const lbl = s => (ISSUE_STATUS[s] || {label:s}).label;
+      html += `<div class="detail">
+        <div class="controls">
+          <span class="lbl">Status</span>
+          ${Object.keys(ISSUE_STATUS).map(k => `<button type="button" class="ghost pill ${ISSUE_PILLCLASS[k]}" data-istatus="${k}" data-id="${it.id}" ${st===k?'aria-current="true" style="outline:2px solid currentColor"':""}>${ISSUE_STATUS[k].label}</button>`).join("")}
+          <span class="spacer"></span>
+          ${delBtn(`data-idel="${it.id}"`, issueArmed===it.id, "Delete issue")}
+        </div>
+        <div class="controls tagrow" style="padding-top:0">
+          <span class="lbl">Tags</span>
+          ${(it.tags||[]).map(g => `<span class="tag tg-${esc(g.color)}"><button type="button" class="tagname" data-itp="${it.id}" data-tag="${esc(g.name)}" title="Change colour" aria-label="Change colour of ${esc(g.name)}">${esc(g.name)}</button><button type="button" class="tagx" data-itd="${it.id}" data-tag="${esc(g.name)}" title="Remove tag" aria-label="Remove tag ${esc(g.name)}">×</button></span>`).join("")}
+          <form class="tagadd" data-itag="${it.id}">
+            <input type="text" id="itaginput-${it.id}" list="issueTagList" placeholder="Add tag, e.g. debugging" aria-label="Add a tag" maxlength="24">
+          </form>
+        </div>
+        ${(() => {
+          const pick = (it.tags||[]).find(g => issueTagPick === it.id + "\u0001" + g.name);
+          return pick ? `<div class="controls tagpick" style="padding-top:0"><span class="lbl">Colour of “${esc(pick.name)}”</span>${TAG_COLORS.map(c => `<button type="button" class="swatchsm tg-${c}${pick.color === c ? " on" : ""}" data-itc="${c}" data-tag="${esc(pick.name)}" data-id="${it.id}" title="${c}" aria-label="${c}"></button>`).join("")}</div>` : "";
+        })()}
+        <div class="controls attrow" data-attdrop="${it.id}" style="padding-top:0">
+          <span class="lbl">Attachments</span>
+          ${(it.attachments||[]).map(a => {
+            const url = attUrl(a.id), isImg = (a.type||"").startsWith("image/");
+            return `<span class="att">${url
+              ? (() => {
+                  const ai = attIcon(a.name), view = isImg || /\.pdf$/i.test(a.name);   // images and PDFs open in a tab; Office files download under their own name
+                  return `<a href="${url}"${view ? ` target="_blank" rel="noopener"` : ` download="${esc(a.name)}"`} title="${view ? "Open" : "Download"} ${esc(a.name)}">${isImg ? `<img src="${url}" alt="${esc(a.name)}">` : `<span class="attpdf" style="color:${ai.color};background:${ai.bg}">${ic(ai.icon)}</span>`}</a>`;
+                })()
+              : `<span class="attpdf" title="This file is missing from this browser. Restore a backup that includes it.">${ic("triangle-exclamation")}</span>`}<span class="attname" title="${esc(a.name)}">${esc(a.name)}<small>${fmtSize(a.size||0)}</small></span><button type="button" class="tagx" data-iattdel="${a.id}" data-id="${it.id}" title="Remove attachment" aria-label="Remove ${esc(a.name)}">×</button></span>`;
+          }).join("")}
+          <input type="file" id="iattfile-${it.id}" data-iattfile="${it.id}" multiple accept="${ATT_ACCEPT}" hidden>
+          <button type="button" class="ghost" data-iattpick="${it.id}">${ic("paperclip")} Attach</button>
+          <span class="nothint">or drop files here · images, PDF, Excel, Word, PowerPoint, CSV, text · up to 5 MB each</span>
+        </div>
+        <form class="issue-edit" data-iedit="${it.id}">
+          <div class="edit-row">
+            <input id="ii-system-${it.id}" value="${esc(it.system||"")}" list="sysList" placeholder="System" aria-label="System" style="flex:0 1 170px">
+            <input id="ii-issue-${it.id}" value="${esc(it.issue)}" aria-label="Issue description" placeholder="Issue description" required style="flex:2 1 260px">
+            <input id="ii-rb-${it.id}" value="${esc(it.requestedBy||"")}" list="reqList" placeholder="Requested by" aria-label="Requested by (who raised it)" style="flex:0 1 170px">
+          </div>
+          <div class="edit-row">
+            <label class="nothint">Raised <input type="date" id="ii-raised-${it.id}" data-iiraised="${it.id}" data-prev="${esc(it.raisedDate||"")}" value="${esc(it.raisedDate||"")}"> <input type="time" id="ii-raisedt-${it.id}" value="${esc(rt)}" aria-label="Raised time"></label>
+            <label class="nothint">Completed <input type="date" id="ii-complete-${it.id}" value="${esc(it.completeDate||"")}"> <input type="time" id="ii-completet-${it.id}" value="${esc(it.completeTime||"")}" aria-label="Completed time"></label>
+            <label class="nothint">Implemented <input type="date" id="ii-impl-${it.id}" value="${esc(it.changesImplementedDate||"")}"></label>
+          </div>
+          <div class="edit-row">
+            <input id="ii-vb-${it.id}" value="${esc(it.verifyBy||"")}" placeholder="Verified by" aria-label="Verified by">
+            <label class="nothint">Verify date <input type="date" id="ii-vd-${it.id}" value="${esc(it.verifyDate || it.raisedDate || "")}"></label>
+          </div>
+          <textarea id="ii-remark-${it.id}" rows="2" placeholder="Remark">${esc(it.remark||"")}</textarea>
+          <div class="controls" style="padding-top:0">
+            <button class="btn" type="submit">Save changes</button>
+            <button type="button" class="ghost" data-itoggle="${it.id}">Close</button>
+          </div>
+        </form>
+        ${hist.length ? `<ol class="timeline">${hist.map((h,i) => {
+          const text = h.from ? lbl(h.from) + " → " + lbl(h.to) + (i ? " (after " + wdur(hist[i-1].at, h.at) + ")" : "") : "Logged as " + lbl(h.to);
+          return `<li class="ev"><time>${fmtDate(h.at)}</time><span class="ev-text">${esc(text)}</span></li>`;
+        }).reverse().join("")}</ol>` : ""}
+      </div>`;
+    }
+    return html + `</div>`;
+  }
+
+  // A search looks through every status, so an old closed issue can still be found while the Open chip is on.
+  function issueVisible(it){
+    if (issueSystem === NOSYS){ if (it.system) return false; }
+    else if (issueSystem && it.system !== issueSystem) return false;
+    if (issueNoReq && (it.requestedBy || "").trim()) return false;   // "No requester" ticked: only issues nobody was recorded for
+    if (issueDate && it.raisedDate !== issueDate) return false;
+    const q = issueQuery.trim().toLowerCase();
+    if (q) return [it.system, it.issue, it.requestedBy, it.remark, it.verifyBy, ...(it.tags||[]).map(g => g.name)].some(v => (v || "").toLowerCase().includes(q));
+    if (issueFilter === "all") return true;
+    if (issueFilter === "open") return it.status === "open" || it.status === "progress";
+    return it.status === issueFilter;
+  }
+  function renderIssues(){
+    const openCount = issues.filter(it => it.status === "open" || it.status === "progress").length;
+    const holdCount = issues.filter(it => it.status === "hold").length;
+    const searching = !!issueQuery.trim();
+
+    const systems = [...new Set(issues.map(i => i.system).filter(Boolean))].sort((a,b) => a.localeCompare(b));
+    if (issueSystem && issueSystem !== NOSYS && !systems.includes(issueSystem)) issueSystem = "";
+    const sel = $("#issueSystemFilter");
+    sel.innerHTML = `<option value="">All systems</option>` + systems.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("") +
+      (systems.length && issues.some(i => !i.system) ? `<option value="${NOSYS}">(No system)</option>` : "");
+    sel.value = issueSystem;
+    $("#issueNoReq").checked = issueNoReq;
+    $("#sysList").innerHTML = systems.map(s => `<option value="${esc(s)}"></option>`).join("");
+    $("#reqList").innerHTML = [...new Set(issues.map(i => i.requestedBy).filter(Boolean))].sort((a,b) => a.localeCompare(b)).map(s => `<option value="${esc(s)}"></option>`).join("");
+    $("#issueTagList").innerHTML = [...new Set(TAG_SUGGEST.concat(allBugTags().map(g => g.name)))].map(s => `<option value="${esc(s)}"></option>`).join("");
+
+    const raisedKey = it => (it.raisedDate ? stampTs(it.raisedDate, issueRaisedTime(it)) : it.createdAt) || 0;
+    const order = issues.slice().sort((a,b) => (raisedKey(b) - raisedKey(a)) || ((b.createdAt||0) - (a.createdAt||0))).filter(issueVisible);
+    const narrowed = searching || !!issueSystem || issueNoReq || !!issueDate;
+    $("#issueDateClear").hidden = !issueDate;
+    $("#issuesCount").innerHTML = issues.length
+      ? `<b>${openCount}</b> open${holdCount ? ` · <b>${holdCount}</b> on hold` : ""} of ${issues.length}${narrowed ? ` · showing <b>${order.length}</b>${searching ? " (all statuses)" : ""}` : ""}`
+      : "Track bugs raised, fixed and verified.";
+    document.querySelectorAll("#issuesFilterBar .chip[data-if]").forEach(c => c.setAttribute("aria-pressed", String(!searching && c.dataset.if === issueFilter)));
+    $("#issuesList").innerHTML = order.length
+      ? order.map(issueRowHTML).join("")
+      : `<div class="empty"><strong>${issues.length ? "Nothing here" : "No issues yet"}</strong>${issues.length ? "No issues match this filter." : "Add one below to start tracking it."}</div>`;
+  }
+  document.querySelectorAll("#issuesFilterBar .chip[data-if]").forEach(c => c.addEventListener("click", () => {
+    issueFilter = c.dataset.if; issueFilterBeforeDate = null; issueQuery = ""; $("#issueSearch").value = "";
+    store.set("ttE.issueFilter", issueFilter); renderIssues();
+  }));
+  // Most issues are closed the same day, so picking a date shows every status for it; clearing the date restores your chip.
+  function setIssueDate(v){
+    if (v && !issueDate){ issueFilterBeforeDate = issueFilter; issueFilter = "all"; }
+    else if (!v && issueDate && issueFilterBeforeDate){ issueFilter = issueFilterBeforeDate; issueFilterBeforeDate = null; }
+    issueDate = v; renderIssues();
+  }
+  $("#issueDate").addEventListener("change", e => setIssueDate(e.target.value));
+  $("#issueDateClear").addEventListener("click", () => { $("#issueDate").value = ""; setIssueDate(""); });
+  $("#issueSystemFilter").addEventListener("change", e => { issueSystem = e.target.value; renderIssues(); });
+  $("#issueNoReq").addEventListener("change", e => { issueNoReq = e.target.checked; renderIssues(); });
+  $("#issueSearch").addEventListener("input", e => { issueQuery = e.target.value; renderIssues(); });
+
+  $("#issueForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const val = $("#iIssue").value.trim(); if (!val) return;
+    addIssue($("#iSystem").value.trim(), val, $("#iRaised").value, $("#iRaisedTime").value, $("#iRequester").value);
+    $("#iSystem").value = ""; $("#iIssue").value = ""; $("#iRequester").value = ""; $("#iRaised").value = ""; $("#iRaisedTime").value = ""; $("#iSystem").focus();
+  });
+  $("#issuesList").addEventListener("click", e => {
+    const tog = e.target.closest("[data-itoggle]");
+    if (tog){ issueOpenId = issueOpenId === tog.dataset.itoggle ? null : tog.dataset.itoggle; issueArmed = null; renderIssues(); return; }
+    // Tag buttons: keep anything typed in the edit form, then act.
+    const itp = e.target.closest("[data-itp], [data-itd], [data-itc]");
+    if (itp){
+      const id = itp.dataset.itp || itp.dataset.itd || itp.dataset.id, it = issues.find(x => x.id === id); if (!it) return;
+      const f = readIssueForm(it); if (f) Object.assign(it, f);
+      if (itp.dataset.itp){ const k = id + "\u0001" + itp.dataset.tag; issueTagPick = issueTagPick === k ? null : k; renderIssues(); }
+      else if (itp.dataset.itd) removeIssueTag(it, itp.dataset.tag);
+      else setTagColor(itp.dataset.tag, itp.dataset.itc);
+      return;
+    }
+    const ap = e.target.closest("[data-iattpick]");
+    if (ap){ const inp = document.getElementById("iattfile-" + ap.dataset.iattpick); if (inp) inp.click(); return; }
+    const ad = e.target.closest("[data-iattdel]");
+    if (ad){
+      const it = issues.find(x => x.id === ad.dataset.id); if (!it) return;
+      const f = readIssueForm(it); if (f) Object.assign(it, f);
+      removeAttachment(it, ad.dataset.iattdel);
+      return;
+    }
+    const sb = e.target.closest("[data-istatus]");
+    if (sb){
+      const it = issues.find(x => x.id === sb.dataset.id); if (!it) return;
+      const f = readIssueForm(it); if (f) Object.assign(it, f);
+      issueOpenId = null; issueArmed = null;   // changing the status folds the issue back up
+      setIssueStatus(it, sb.dataset.istatus); renderIssues();
+      return;
+    }
+    const del = e.target.closest("[data-idel]");
+    if (del){
+      if (issueArmed === del.dataset.idel){ issueArmed = null; issueOpenId = null; removeIssue(del.dataset.idel); }
+      else { issueArmed = del.dataset.idel; renderIssues(); }
+    }
+  });
+  // Changing the raised date moves the verify date with it, as long as the verify date was still following it.
+  // Attach by picking files or by dropping them on the Attachments row. The edit form's unsaved typing is kept.
+  function attachTo(id, fileList){
+    const it = issues.find(x => x.id === id), files = [...fileList]; if (!it || !files.length) return;
+    const f = readIssueForm(it); if (f) Object.assign(it, f);
+    addAttachments(it, files);
+  }
+  $("#issuesList").addEventListener("dragover", e => {
+    const z = e.target.closest("[data-attdrop]"); if (!z || !(e.dataTransfer && [...e.dataTransfer.types].includes("Files"))) return;
+    e.preventDefault(); z.classList.add("dropping");
+  });
+  $("#issuesList").addEventListener("dragleave", e => { const z = e.target.closest("[data-attdrop]"); if (z && !z.contains(e.relatedTarget)) z.classList.remove("dropping"); });
+  $("#issuesList").addEventListener("drop", e => {
+    const z = e.target.closest("[data-attdrop]"); if (!z) return;
+    e.preventDefault(); z.classList.remove("dropping"); attachTo(z.dataset.attdrop, e.dataTransfer.files);
+  });
+  $("#issuesList").addEventListener("change", e => {
+    const af = e.target.closest("[data-iattfile]");
+    if (af){ const files = [...af.files]; af.value = ""; attachTo(af.dataset.iattfile, files); return; }
+    const r = e.target.closest("[data-iiraised]"); if (!r) return;
+    const vd = document.getElementById("ii-vd-" + r.dataset.iiraised);
+    if (vd && (!vd.value || vd.value === r.dataset.prev)) vd.value = r.value;
+    r.dataset.prev = r.value;
+  });
+  $("#issuesList").addEventListener("submit", e => {
+    e.preventDefault();
+    const tf = e.target.closest("[data-itag]");
+    if (tf){
+      const it = issues.find(x => x.id === tf.dataset.itag); if (!it) return;
+      const f = readIssueForm(it); if (f) Object.assign(it, f);
+      addIssueTag(it, tf.querySelector("input").value);
+      return;
+    }
+    const f = e.target.closest("[data-iedit]"); if (!f) return;
+    const it = issues.find(x => x.id === f.dataset.iedit); if (!it) return;
+    const fields = readIssueForm(it); if (!fields) return;
+    saveIssue(it, fields);
+  });
+
+  // ---------- Gantt chart (built live from each task's checklist) ----------
+  const GDW = 18, GLEFT = 690;   // day width / left table width in px; keep in step with --dw / --gl in the CSS
+  let ganttOpen = store.get("ttE.ganttOpen", true) !== false, ganttAll = false, ganttFirstScroll = true;
+  const ganttExpanded = new Set();
+  const dparse = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
+  const daysBetween = (a, b) => Math.round((dparse(b) - dparse(a)) / 864e5);
+  const fmtDY = s => s ? dparse(s).toLocaleDateString(undefined, {day:"numeric", month:"short", year:"numeric"}) : "";
+  function workdays(a, b){
+    let n = 0; const d = dparse(a), e = dparse(b);
+    for (; d <= e; d.setDate(d.getDate() + 1)){ const w = d.getDay(); if (w > 0 && w < 6) n++; }
+    return Math.max(1, n);
+  }
+  // A checklist item: begin = the date you set, else the day it was ticked. End = always the day it was ticked.
+  function itemDates(c){
+    if (c.skipped) return {begin:"", end:"", days:0};   // skipped items aren't on the timeline
+    const tick = c.done && c.doneAt ? dkey(new Date(c.doneAt)) : "";
+    const begin = c.startDate || tick;
+    let end = tick;
+    if (end && end < begin) end = begin;
+    return {begin, end, days: end ? workdays(begin, end) : 0};
+  }
+  function bugDates(b){
+    const begin = b.raisedDate || "";
+    let end = bgStat(b) === "fixed" ? (b.fixedDate || begin) : "";
+    if (end && end < begin) end = begin;
+    return {begin, end, days: begin && end ? workdays(begin, end) : 0};
+  }
+  // Task begin = your start date, else the earliest item begin. End = the latest tick. Completion = checklist %.
+  function ganttInfo(t){
+    const ck = t.checklist || [];
+    if (t.queued){
+      // In queue: the task itself has no begin/end/days, but its ticked items are still recorded (and still widen the chart's date range).
+      const qd = ck.map(itemDates);
+      const qb = qd.map(d => d.begin).filter(Boolean).sort(), qe = qd.map(d => d.end).filter(Boolean).sort();
+      const qs = ckStats(ck), qpct = qs.n ? qs.pct : (t.status === "done" ? 100 : 0);
+      return {begin:"", end:"", first:qb[0] || "", last:qe[qe.length - 1] || "", pct:qpct, days:0, queued:true};
+    }
+    const dates = ck.map(itemDates);
+    const begins = dates.map(d => d.begin).filter(Boolean).sort(), ends = dates.map(d => d.end).filter(Boolean).sort();
+    const first = begins[0] || "", last = ends[ends.length - 1] || "";
+    const begin = t.startDate || first;
+    let end = last || begin;
+    if (begin && end < begin) end = begin;
+    const cs = ckStats(ck), pct = cs.n ? cs.pct : (t.status === "done" ? 100 : 0);
+    return {begin, end, first, last, pct, days: begin ? workdays(begin, end) : 0};
+  }
+  function ganttData(){
+    const rows = tasks.map(t => { const g = ganttInfo(t); return {t, g, done: t.status === "done" || g.pct === 100}; })
+      .filter(r => r.g.begin || r.t.status !== "done");
+    // By group (Project, Enhancement, Side Task, your own, then no group); inside a group: in-progress tasks first
+    // (dated, then undated), completed tasks at the bottom.
+    rows.sort((a,b) => byGroup(a.t.group || "", b.t.group || "") || (a.done - b.done) || (!!b.g.begin - !!a.g.begin) || (a.g.begin < b.g.begin ? -1 : a.g.begin > b.g.begin ? 1 : 0) || (a.t.createdAt - b.t.createdAt));
+    return rows;
+  }
+  function renderGantt(){
+    $("#ganttBody").hidden = !ganttOpen;
+    paintToggle($("#ganttToggle"), ganttOpen);
+    $("#ganttExpand").textContent = ganttAll ? "Collapse all" : "Expand all";
+    const rows = ganttData(), dated = rows.filter(r => r.g.begin).length;
+    $("#ganttCount").innerHTML = rows.length
+      ? `<b>${dated}</b> on the chart${rows.length > dated ? ` · <b>${rows.length - dated}</b> in queue / need a begin date` : ""}`
+      : "Tick checklist items on a task to start building the chart.";
+    if (!ganttOpen) return;
+    const el = $("#ganttScroll");
+    if (!rows.length){ el.innerHTML = `<div class="empty"><strong>No tasks to chart</strong>Add a task with a checklist, then tick items as you go.</div>`; return; }
+    const keepL = el.scrollLeft, keepT = el.scrollTop, today = ymd(0);
+
+    let min = today, max = today;
+    rows.forEach(r => {
+      [r.g.begin, r.g.first].forEach(d => { if (d && d < min) min = d; });
+      [r.g.end, r.g.last].forEach(d => { if (d && d > max) max = d; });
+      (r.t.bugs || []).forEach(b => {   // bug rows sit on the same time scale
+        if (b.raisedDate && b.raisedDate < min) min = b.raisedDate;
+        if (b.fixedDate && b.fixedDate > max) max = b.fixedDate;
+      });
+    });
+    const s = dparse(min); s.setDate(s.getDate() - ((s.getDay() + 6) % 7));            // back to Monday
+    const e = dparse(max); e.setDate(e.getDate() + 7); e.setDate(e.getDate() + ((7 - e.getDay()) % 7));   // a week of room, then to Sunday
+    const startKey = dkey(s), total = daysBetween(startKey, dkey(e)) + 1, tlW = total * GDW;
+    const idx = d => daysBetween(startKey, d);
+    const todayLine = `<i class="gtoday" style="left:${idx(today) * GDW + GDW / 2 - 1}px"></i>`;
+
+    const mons = []; let dayCells = ""; const dd = new Date(s);
+    for (let i = 0; i < total; i++){
+      const k = dd.getFullYear() + "-" + dd.getMonth(), lastM = mons[mons.length - 1], w = dd.getDay();
+      if (lastM && lastM.k === k) lastM.n++; else mons.push({k, n:1, label: dd.toLocaleDateString(undefined, {month:"short", year:"numeric"})});
+      dayCells += `<span class="gday${w === 0 || w === 6 ? " wk" : ""}${dkey(dd) === today ? " td" : ""}">${dd.getDate()}</span>`;
+      dd.setDate(dd.getDate() + 1);
+    }
+    const header = `<div class="ghdr">
+      <div class="grow"><div class="gleft"></div><div class="gtl" style="width:${tlW}px">${mons.map(m => `<span class="gmon" style="width:${m.n * GDW}px">${m.label}</span>`).join("")}</div></div>
+      <div class="grow"><div class="gleft"><span>Name</span><span>Begin date</span><span>End date</span><span style="text-align:right">Done</span><span style="text-align:right">Days</span></div><div class="gtl" style="width:${tlW}px">${dayCells}</div></div>
+    </div>`;
+
+    const taskRow = r => {
+      const t = r.t, g = r.g, ck = t.checklist || [], bugs = secHidden(t, "bugs") ? [] : (t.bugs || []), open = ganttAll || ganttExpanded.has(t.id);
+      let tl = "";
+      if (g.begin){
+        const a = idx(g.begin), b = idx(g.end), left = a * GDW, w = (b - a + 1) * GDW - 2;
+        const tip = `${t.title}: ${fmtDY(g.begin)} – ${fmtDY(g.end)} · ${g.days} working day${g.days > 1 ? "s" : ""} · ${g.pct}%`;
+        tl = `<div class="gbar${g.pct === 100 ? " full" : ""}" style="left:${left}px;width:${w}px" title="${esc(tip)}"><i style="width:${g.pct}%"></i></div><span class="gpct" style="left:${left + w + 6}px">${g.pct}%</span>`;
+      }
+      let html = `<div class="grow"><div class="gleft">
+        <span class="gname">${ck.length || bugs.length ? `<button type="button" class="gcaret" data-gtoggle="${t.id}" aria-expanded="${open}" aria-label="${open ? "Collapse" : "Expand"} checklist and bugs">${open ? "▾" : "▸"}</button>` : `<span class="gcaret"></span>`}<span class="gtitle" title="${esc(t.title)}">${esc(t.title)}</span></span>
+        <span><input type="date" class="gdate" data-gstart="${t.id}" value="${esc(g.begin)}" aria-label="Begin date for ${esc(t.title)}" title="${g.queued ? "In queue: pick a date to start the task (checklist ticks are still recorded)" : "Clear this date to put the task in the queue (no days counted; ticks are still recorded)"}"></span>
+        <span class="gcell" style="text-align:left">${g.begin ? fmtDY(g.end) : (g.queued ? "In queue" : "–")}</span>
+        <span class="gcell">${g.pct}%</span>
+        <span class="gcell">${g.begin ? g.days : "–"}</span>
+      </div><div class="gtl" style="width:${tlW}px">${tl}${todayLine}</div></div>`;
+      if (open) ck.forEach(c => {
+        const d = itemDates(c);
+        let bar = "";
+        if (d.begin){
+          const a = idx(d.begin), b = d.end ? idx(d.end) : Math.max(a, idx(today));   // not ticked yet: dashed bar up to today
+          const tip = d.end ? `${c.text}: ${fmtDY(d.begin)} – ${fmtDY(d.end)} · ${d.days} working day${d.days > 1 ? "s" : ""}` : `${c.text}: started ${fmtDY(d.begin)}, not ticked yet`;
+          bar = `<div class="gbar item${d.end ? "" : " open"}" style="left:${a * GDW}px;width:${(b - a + 1) * GDW - 2}px" title="${esc(tip)}"></div>`;
+        }
+        html += `<div class="grow gchild"><div class="gleft">
+          <span class="gname"><span class="gtitle" title="${esc(c.text)}${c.skipped ? " (skipped, not counted)" : ""}">${esc(c.text)}${c.skipped ? " (skipped)" : ""}</span></span>
+          <span><input type="date" class="gdate" data-gcstart="${t.id}:${c.id}" value="${esc(d.begin)}" aria-label="Begin date for ${esc(c.text)}"${c.skipped ? " disabled" : ""}></span>
+          <span class="gcell" style="text-align:left">${d.end ? fmtDY(d.end) : "–"}</span>
+          <span class="gcell">${c.skipped ? "N/A" : (c.done ? "100%" : "0%")}</span>
+          <span class="gcell">${d.end ? d.days : "–"}</span>
+        </div><div class="gtl" style="width:${tlW}px">${bar}${todayLine}</div></div>`;
+      });
+      // Issues & Bugs: begin = raised date, end = fixed date. Not fixed yet: dashed bar up to today.
+      if (open) bugs.forEach(b => {
+        const st = bgStat(b), fixed = st === "fixed", d = bugDates(b);
+        let bar = "";
+        if (d.begin){
+          const a = idx(d.begin), z = d.end ? idx(d.end) : Math.max(a, idx(today));
+          const tip = d.end ? `${b.text}: raised ${fmtDY(d.begin)}, fixed ${fmtDY(d.end)} · ${d.days} working day${d.days > 1 ? "s" : ""}` : `${b.text}: raised ${fmtDY(d.begin)}, ${BG_STATUS[st].toLowerCase()}`;
+          bar = `<div class="gbar bug${d.end ? "" : " open"}" style="left:${a * GDW}px;width:${(z - a + 1) * GDW - 2}px" title="${esc(tip)}"></div>`;
+        }
+        html += `<div class="grow gchild"><div class="gleft">
+          <span class="gname"><span class="gtitle" title="Bug: ${esc(b.text)}"><span class="pill ${BG_PILL[st]}">${fixed ? "Bug · Fixed" : "Bug · " + BG_STATUS[st]}</span>${esc(b.text)}</span></span>
+          <span><input type="date" class="gdate" data-gbstart="${t.id}:${b.id}" value="${esc(d.begin)}" aria-label="Raised date for ${esc(b.text)}" title="Raised date"></span>
+          <span class="gcell" style="text-align:left">${d.end ? fmtDY(d.end) : "–"}</span>
+          <span class="gcell">${fixed ? "100%" : "0%"}</span>
+          <span class="gcell">${d.end ? d.days : "–"}</span>
+        </div><div class="gtl" style="width:${tlW}px">${bar}${todayLine}</div></div>`;
+      });
+      return html;
+    };
+
+    // Rows are already sorted by group. With no groups in use the chart is one flat list, as before.
+    const grouped = rows.some(r => r.t.group);
+    const sections = grouped ? [...new Set(rows.map(r => r.t.group || ""))] : [null];
+    let body = "";
+    sections.forEach(g => {
+      const part = g === null ? rows : rows.filter(r => (r.t.group || "") === g);
+      if (g !== null){
+        const key = "g:" + (g || "(none)"), collapsed = !!ganttGroupCollapsed[key];
+        const dated = part.filter(r => r.g.begin);
+        let summ = "";
+        if (dated.length){   // one thin bar for the whole group: earliest begin to latest end, filled by the average completion
+          const bMin = dated.map(r => r.g.begin).sort()[0], eMax = dated.map(r => r.g.end || r.g.begin).sort().pop();
+          const a = idx(bMin), b = idx(eMax), left = a * GDW, w = (b - a + 1) * GDW - 2, avg = Math.round(part.reduce((s, r) => s + r.g.pct, 0) / part.length);
+          summ = `<div class="gbar summ" style="left:${left}px;width:${w}px" title="${esc(`${g || "No group"}: ${fmtDY(bMin)} – ${fmtDY(eMax)} · ${avg}% average`)}"><i style="width:${avg}%"></i></div><span class="gpct" style="left:${left + w + 6}px">${avg}%</span>`;
+        }
+        body += `<div class="grow ggroup"><div class="gleft"><button type="button" class="gtbtn" data-ggroup="${esc(key)}" aria-expanded="${!collapsed}"><span class="chgcaret">${collapsed ? "▸" : "▾"}</span>${g ? esc(g) : "No group"}<span class="ckcount">${part.length} task${part.length > 1 ? "s" : ""}</span></button></div><div class="gtl" style="width:${tlW}px">${summ}${todayLine}</div></div>`;
+        if (collapsed) return;
+      }
+      const doneCount = part.filter(r => r.done).length;
+      let sepShown = false;
+      part.forEach(r => {
+        if (r.done && !sepShown && doneCount < part.length){
+          sepShown = true;
+          body += `<div class="grow gsep"><div class="gleft"><span>Completed (${doneCount})</span></div><div class="gtl" style="width:${tlW}px"></div></div>`;
+        }
+        body += taskRow(r);
+      });
+    });
+    el.innerHTML = `<div class="gin">${header}${body}</div>`;
+    if (ganttFirstScroll && el.clientWidth){
+      ganttFirstScroll = false;
+      el.scrollLeft = Math.max(0, idx(today) * GDW - (el.clientWidth - GLEFT) * 0.4);
+    } else { el.scrollLeft = keepL; el.scrollTop = keepT; }
+  }
+  $("#ganttToggle").addEventListener("click", () => { ganttOpen = !ganttOpen; store.set("ttE.ganttOpen", ganttOpen); renderGantt(); });
+  $("#ganttExpand").addEventListener("click", () => { ganttAll = !ganttAll; ganttExpanded.clear(); renderGantt(); });
+  $("#ganttScroll").addEventListener("click", e => {
+    const gh = e.target.closest("[data-ggroup]");
+    if (gh){ const k = gh.dataset.ggroup; ganttGroupCollapsed[k] = !ganttGroupCollapsed[k]; store.set("ttE.ganttGroups", ganttGroupCollapsed); renderGantt(); return; }
+    const b = e.target.closest("[data-gtoggle]"); if (!b) return;
+    const id = b.dataset.gtoggle;
+    if (ganttAll){ ganttAll = false; tasks.forEach(t => { if ((t.checklist || []).length || (t.bugs || []).length) ganttExpanded.add(t.id); }); }
+    if (ganttExpanded.has(id)) ganttExpanded.delete(id); else ganttExpanded.add(id);
+    renderGantt();
+  });
+  $("#ganttScroll").addEventListener("change", e => {
+    const inp = e.target.closest("[data-gstart]");
+    if (inp){ const t = tasks.find(x => x.id === inp.dataset.gstart); if (t) setStartDate(t, inp.value); return; }
+    const bi = e.target.closest("[data-gbstart]");
+    if (bi){
+      const [tid, bid] = bi.dataset.gbstart.split(":"), t = tasks.find(x => x.id === tid), b = t && (t.bugs || []).find(x => x.id === bid);
+      if (b && bi.value){ b.raisedDate = bi.value; t.updatedAt = Date.now(); render(); writeTask(t); } else renderGantt();   // a raised date can't be empty
+      return;
+    }
+    const ci = e.target.closest("[data-gcstart]"); if (!ci) return;
+    const [tid, cid] = ci.dataset.gcstart.split(":");
+    const t = tasks.find(x => x.id === tid); if (t) setChecklistStart(t, cid, ci.value);
+  });
+  $("#ganttExport").addEventListener("click", () => {
+    const out = [];
+    ganttData().forEach(r => {
+      out.push({group:r.t.group || "", name:r.t.title, begin:r.g.begin, end:r.g.begin ? r.g.end : "", pct:r.g.pct + "%", days:r.g.begin ? r.g.days : ""});
+      (r.t.checklist || []).forEach(c => {
+        const d = itemDates(c);
+        out.push({name:"    " + c.text, begin:d.begin, end:d.end, pct:c.skipped ? "N/A (skipped)" : (c.done ? "100%" : "0%"), days:d.end ? d.days : ""});
+      });
+      (secHidden(r.t, "bugs") ? [] : (r.t.bugs || [])).forEach(b => {
+        const d = bugDates(b), st = bgStat(b);
+        out.push({name:"    Bug (" + BG_STATUS[st] + "): " + b.text, begin:d.begin, end:d.end, pct:st === "fixed" ? "100%" : "0%", days:d.end ? d.days : ""});
+      });
+    });
+    downloadCSV("task-tally-gantt-" + ymd(0) + ".csv", toCSV(out, [
+      {label:"Group", get:r => r.group || ""}, {label:"Name", get:r => r.name},
+      {label:"Begin date", get:r => r.begin}, {label:"End date", get:r => r.end},
+      {label:"Completion", get:r => r.pct}, {label:"Duration (working days)", get:r => r.days}
+    ]));
+  });
+
+  // ---------- reminders (work while this page is open in a tab) ----------
+  function remState(){
+    const s = store.get("ttE.remind", null), t = ymd(0);
+    return s && s.date === t ? s : {date:t, notified:{}, dismissed:{}, snooze:{}};
+  }
+  function activeReminders(){
+    const s = remState(), hm = nowHM(), today = new Date(), tkey = ymd(0);
+    return dailies.filter(it => it.remindAt && isDue(it, today) && !(it.done||{})[tkey] &&
+      it.remindAt <= hm && !s.dismissed[it.id] && !((s.snooze[it.id]||0) > Date.now()));
+  }
+  let actx = null;
+  function beep(){
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === "suspended") actx.resume();
+      [0, 0.25].forEach(off => {
+        const o = actx.createOscillator(), g = actx.createGain(), t0 = actx.currentTime + off;
+        o.frequency.value = 880; g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(0.18, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.2);
+        o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + 0.22);
+      });
+    } catch(e){}
+  }
+  function popup(it){
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    try {
+      const n = new Notification("Task Tally reminder", {body: it.title + " is not done yet today.", tag:"tt-"+it.id, requireInteraction:true});
+      n.onclick = () => { window.focus(); n.close(); };
+    } catch(e){}
+  }
+  function checkReminders(){
+    const s = remState(), act = activeReminders();
+    const fresh = act.filter(it => !s.notified[it.id]);
+    fresh.forEach(it => { s.notified[it.id] = true; popup(it); });
+    if (fresh.length) beep();
+    store.set("ttE.remind", s);
+    document.title = act.length ? `(${act.length}) Reminder · Task Tally` : "Task Tally";
+    const box = $("#remind");
+    box.hidden = !act.length;
+    box.innerHTML = act.length ? `<h3>Reminder${act.length>1?"s":""}: not done yet today</h3>` + act.map(it => `
+      <div class="remind-item">
+        <span class="remtime">${fmtTime(it.remindAt)}</span>
+        <span class="t">${esc(it.title)}</span>
+        <button class="btn" type="button" data-rdone="${it.id}">Mark done</button>
+        <button class="ghost" type="button" data-rsnooze="${it.id}">Snooze 15 min</button>
+        <button class="ghost" type="button" data-rskip="${it.id}">Not today</button>
+      </div>`).join("") : "";
+  }
+  $("#remind").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const s = remState();
+    if (b.dataset.rdone){ const it = dailies.find(x => x.id === b.dataset.rdone); if (it && !(it.done||{})[ymd(0)]) toggleDay(it, ymd(0)); return; }
+    if (b.dataset.rsnooze){ s.snooze[b.dataset.rsnooze] = Date.now() + 15*6e4; delete s.notified[b.dataset.rsnooze]; }
+    if (b.dataset.rskip){ s.dismissed[b.dataset.rskip] = true; }
+    store.set("ttE.remind", s); checkReminders();
+  });
+  function updateNotifyUI(){
+    const hint = $("#notifyHint");
+    if (!("Notification" in window)) { hint.textContent = "Reminders show on this page while it's open."; return; }
+    if (Notification.permission === "granted") hint.textContent = "Windows pop-up reminders are on. Keep this page open in a tab.";
+    else if (Notification.permission === "denied") hint.textContent = "Edge blocked pop-ups for this page, so reminders show here with a sound. Keep this page open in a tab.";
+    else hint.textContent = "";
+  }
+  // Browsers only allow sound after you've clicked the page once; this unlocks it quietly.
+  document.addEventListener("pointerdown", () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch(e){} }, {once:true});
+  setInterval(checkReminders, 20000);
+
+  // Keep ages ticking without writing anything; skip while typing so drafts aren't disturbed.
+  setInterval(() => { const a = document.activeElement; if (!a || !a.matches("input,textarea,select")) render(); }, 60000);
+
+  // ---------- background colour picker ----------
+  const PANEL_PRESETS = [
+    {name:"Cream (original)", base:""},
+    {name:"Sky blue", base:"#6AA6E8"}, {name:"Aqua", base:"#4CC3D9"}, {name:"Mint green", base:"#5CC8A0"},
+    {name:"Lavender", base:"#A58BE0"}, {name:"Blush pink", base:"#F09AB0"}, {name:"Peach", base:"#F4A46A"}
+  ];
+  let panelBase = store.get("ttE.panelBase", "") || "";
+  const swatchFill = base => base ? window.ttMix(base, "#ffffff", 0.2) : "#F6EFE0";
+  function paintSwatches(){
+    $("#swatches").innerHTML = PANEL_PRESETS.map(p =>
+      `<button type="button" class="swatch" data-base="${p.base}" title="${p.name}" aria-label="${p.name}" style="background:${swatchFill(p.base)}"></button>`).join("");
+    markSwatches();
+  }
+  function markSwatches(){
+    document.querySelectorAll("#swatches .swatch").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.base.toLowerCase() === panelBase.toLowerCase())));
+  }
+  function setPanel(base, save){
+    panelBase = base; window.ttPanel(base); markSwatches();
+    if (save) store.set("ttE.panelBase", base);
+  }
+  paintSwatches();
+  $("#themeCustom").value = panelBase || "#e6c98a";
+  $("#swatches").addEventListener("click", e => {
+    const b = e.target.closest(".swatch"); if (!b) return;
+    setPanel(b.dataset.base, true);
+    if (b.dataset.base) $("#themeCustom").value = b.dataset.base;
+  });
+  $("#themeCustom").addEventListener("input", e => setPanel(e.target.value, false));
+  $("#themeCustom").addEventListener("change", e => setPanel(e.target.value, true));
+  function closeThemeMenu(){ $("#themeMenu").hidden = true; $("#themeBtn").setAttribute("aria-expanded", "false"); }
+  $("#themeBtn").addEventListener("click", () => {
+    const open = $("#themeMenu").hidden; $("#themeMenu").hidden = !open; $("#themeBtn").setAttribute("aria-expanded", String(open));
+  });
+  document.addEventListener("click", e => { if (!e.target.closest(".themewrap")) closeThemeMenu(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeThemeMenu(); });
+
+  // ---------- "+" buttons: each section's add form stays hidden until you ask for it ----------
+  // ---------- Hide / Show: every section collapses like the Gantt chart (remembered) ----------
+  const secOpen = store.get("ttE.secOpen", {});
+  function paintToggle(b, open){
+    const t = open ? "Hide section" : "Show section";
+    b.title = t; b.setAttribute("aria-label", t); b.setAttribute("aria-expanded", String(open));
+  }
+  function paintSection(id){
+    const open = secOpen[id] !== false, body = document.getElementById(id);
+    body.hidden = !open;
+    const b = document.querySelector(`[data-sectoggle="${id}"]`);
+    paintToggle(b, open);
+  }
+  document.querySelectorAll("[data-sectoggle]").forEach(b => {
+    paintSection(b.dataset.sectoggle);
+    b.addEventListener("click", () => {
+      const id = b.dataset.sectoggle; secOpen[id] = secOpen[id] === false; store.set("ttE.secOpen", secOpen); paintSection(id);
+    });
+  });
+
+  // ---------- "+" buttons: each section's add form stays hidden until you ask for it ----------
+  document.querySelectorAll("[data-addtoggle]").forEach(b => b.addEventListener("click", () => {
+    const f = document.getElementById(b.dataset.addtoggle), open = f.hidden;
+    if (open){ const body = f.closest("#dailyBody, #meetingsBody, #tasksBody, #issuesBody"); if (body && body.hidden){ secOpen[body.id] = true; store.set("ttE.secOpen", secOpen); paintSection(body.id); } }
+    f.hidden = !open; b.setAttribute("aria-expanded", String(open));
+    if (open){ const first = f.querySelector("input:not([hidden]), select"); if (first) first.focus(); }
+  }));
+
+  // ---------- icons: if Font Awesome can't load (offline), show each button's title as text instead ----------
+  function checkIcons(){
+    const p = document.createElement("i"); p.className = "fa-solid fa-plus"; p.style.cssText = "position:absolute;left:-9999px";
+    document.body.appendChild(p);
+    const c = getComputedStyle(p, "::before").content; p.remove();
+    if (!c || c === "none" || c === "normal") document.documentElement.classList.add("noicons");
+  }
+  window.addEventListener("load", () => setTimeout(checkIcons, 300));
+
+  // ---------- light / dark theme ----------
+  const osDark = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  const currentTheme = () => document.documentElement.getAttribute("data-theme") || (osDark && osDark.matches ? "dark" : "light");
+  function paintModeBtn(){
+    const t = currentTheme() === "dark" ? "Theme: switch to light" : "Theme: switch to dark";
+    $("#modeBtn").title = t; $("#modeBtn").setAttribute("aria-label", t);
+  }
+  $("#modeBtn").addEventListener("click", () => {
+    const next = currentTheme() === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    store.set("ttE.theme", next); paintModeBtn();
+  });
+  if (osDark && osDark.addEventListener) osDark.addEventListener("change", paintModeBtn);
+  paintModeBtn();
+
+  // ---------- page font ----------
+  const gUrl = fams => "https://fonts.googleapis.com/css2?" + fams.map(f => "family=" + f.replace(/ /g, "+") + ":wght@400;500;600;700").join("&") + "&display=swap";
+  const FONTS = [
+    {label:"Default (Bricolage Grotesque + IBM Plex)", reset:true},
+    {label:"Segoe UI", css:'"Segoe UI", system-ui, sans-serif'},
+    {label:"Calibri", css:'Calibri, "Segoe UI", system-ui, sans-serif'},
+    {label:"Arial", css:'Arial, Helvetica, sans-serif'},
+    {label:"Verdana", css:'Verdana, Geneva, sans-serif'},
+    {label:"Tahoma", css:'Tahoma, "Segoe UI", sans-serif'},
+    {label:"Trebuchet MS", css:'"Trebuchet MS", "Segoe UI", sans-serif'},
+    {label:"Georgia", css:'Georgia, "Times New Roman", serif'},
+    {label:"Cambria", css:'Cambria, Georgia, serif'},
+    {label:"Inter", google:"Inter", css:'"Inter", "Segoe UI", system-ui, sans-serif'},
+    {label:"Roboto", google:"Roboto", css:'"Roboto", "Segoe UI", system-ui, sans-serif'},
+    {label:"Open Sans", google:"Open Sans", css:'"Open Sans", "Segoe UI", system-ui, sans-serif'},
+    {label:"Lato", google:"Lato", css:'"Lato", "Segoe UI", system-ui, sans-serif'},
+    {label:"Nunito", google:"Nunito", css:'"Nunito", "Segoe UI", system-ui, sans-serif'},
+    {label:"Poppins", google:"Poppins", css:'"Poppins", "Segoe UI", system-ui, sans-serif'},
+    {label:"Montserrat", google:"Montserrat", css:'"Montserrat", "Segoe UI", system-ui, sans-serif'},
+    {label:"Merriweather", google:"Merriweather", css:'"Merriweather", Georgia, serif'}
+  ];
+  let fontSaved = store.get("ttE.font", null);
+  let fontPreviewLoaded = false;
+  function fontInstalled(name){   // does this computer have a font with this name? (text is wider/narrower than the plain fallbacks)
+    const ctx = document.createElement("canvas").getContext("2d"), s = "mmmmmmmmmmlli";
+    return ["monospace", "serif", "sans-serif"].some(base => {
+      ctx.font = "72px " + base; const w = ctx.measureText(s).width;
+      ctx.font = '72px "' + name + '", ' + base; return ctx.measureText(s).width !== w;
+    });
+  }
+  function loadGoogleOnce(url){
+    if ([...document.head.querySelectorAll("link[rel=stylesheet]")].some(l => l.href === url)) return;
+    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = url; document.head.appendChild(l);
+  }
+  function paintFontList(){
+    $("#fontList").innerHTML = FONTS.map((f, i) => {
+      const on = f.reset ? !fontSaved : !!fontSaved && fontSaved.css === f.css;
+      return `<button type="button" class="fontopt" data-font="${i}" aria-pressed="${on}"${f.css ? ` style="font-family:${f.css}"` : ""}><span>${esc(f.label)}</span>${f.google ? `<small>↓</small>` : ""}</button>`;
+    }).join("");
+  }
+  function applyFont(f){
+    const s = document.documentElement.style;
+    if (!f){ s.removeProperty("--body"); s.removeProperty("--display"); fontSaved = null; store.set("ttE.font", null); }
+    else {
+      s.setProperty("--body", f.css); s.setProperty("--display", f.css);
+      if (f.gurl) loadGoogleOnce(f.gurl);
+      fontSaved = {css:f.css, gurl:f.gurl || "", label:f.label}; store.set("ttE.font", fontSaved);
+    }
+    paintFontList();
+  }
+  function setFontNote(msg){ $("#fontNote").textContent = msg; }
+  function closeFontMenu(){ $("#fontMenu").hidden = true; $("#fontBtn").setAttribute("aria-expanded", "false"); }
+  paintFontList();
+  $("#fontList").addEventListener("click", e => {
+    const b = e.target.closest("[data-font]"); if (!b) return;
+    const f = FONTS[Number(b.dataset.font)];
+    $("#fontNote").textContent = "";
+    if (f.reset) applyFont(null);
+    else applyFont({label:f.label, css:f.css, gurl:f.google ? gUrl([f.google]) : ""});
+    setFontNote(f.google ? "Downloading " + f.label + " from Google Fonts. If you are offline it falls back to a standard font." : "");
+  });
+  function useCustomFont(){
+    const name = $("#fontCustom").value.trim();
+    if (!/^[A-Za-z0-9][A-Za-z0-9 .\-]{0,40}$/.test(name)){ setFontNote("Type just the font's name, for example Calibri."); return; }
+    applyFont({label:name, css:`"${name}", "Segoe UI", system-ui, sans-serif`, gurl:""});
+    setFontNote(fontInstalled(name) ? `Using ${name}.` : `I can't find "${name}" on this computer, so the page falls back to a standard font. Check the spelling.`);
+  }
+  $("#fontApply").addEventListener("click", useCustomFont);
+  $("#fontCustom").addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); useCustomFont(); } });
+  $("#fontBtn").addEventListener("click", () => {
+    const open = $("#fontMenu").hidden; $("#fontMenu").hidden = !open; $("#fontBtn").setAttribute("aria-expanded", String(open));
+    if (open){
+      closeThemeMenu();
+      if (!fontPreviewLoaded){   // load the Google fonts once so each name previews in its own typeface
+        fontPreviewLoaded = true;
+        const g = FONTS.filter(f => f.google).map(f => f.google); if (g.length) loadGoogleOnce(gUrl(g));
+      }
+    }
+  });
+  document.addEventListener("click", e => {
+    if (!document.body.contains(e.target)) return;   // the list redrew under the click (you picked a font): stay open
+    if (!e.target.closest(".fontwrap")) closeFontMenu();
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeFontMenu(); });
+  $("#themeBtn").addEventListener("click", () => { if (!$("#themeMenu").hidden) closeFontMenu(); });
+
+  // ---------- Excel (CSV) export ----------
+  function csvCell(v){
+    if (v == null) v = "";
+    v = String(v);
+    return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v;
+  }
+  function toCSV(rows, headers){
+    const lines = [headers.map(h => csvCell(h.label)).join(",")];
+    rows.forEach(r => lines.push(headers.map(h => csvCell(h.get(r))).join(",")));
+    return lines.join("\r\n");
+  }
+  function downloadCSV(filename, csv){
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["﻿" + csv], {type:"text/csv;charset=utf-8;"}));
+    a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  function exportTasksCSV(){
+    const headers = [
+      {label:"Title", get:t => t.title},
+      {label:"Group", get:t => t.group||""},
+      {label:"Category", get:t => t.category||""},
+      {label:"Status", get:t => STATUS[t.status] ? STATUS[t.status].label : t.status},
+      {label:"Priority", get:t => PRIO[prioOf(t)].label},
+      {label:"Due date", get:t => t.due||""},
+      {label:"Created", get:t => fmtDate(t.createdAt)},
+      {label:"Updated", get:t => fmtDate(t.updatedAt||t.createdAt)},
+      {label:"Done at", get:t => t.doneAt ? fmtDate(t.doneAt) : ""},
+      {label:"Checklist progress", get:t => { const s = ckStats(t.checklist); return s.n ? s.pct + "%" : ""; }},
+      {label:"Checklist", get:t => (t.checklist||[]).map(c => (c.skipped ? "[-] " : c.done ? "[x] " : "[ ] ") + c.text).join(" | ")},
+      {label:"Database changes", get:t => (t.dbChanges||[]).map(c => `${DB_TYPES[c.type]||c.type}: ${c.name}${c.details?" ("+c.details+")":""}`).join(" | ")},
+      {label:"Code changes", get:t => (t.codeChanges||[]).map(c => `${CODE_TYPES[c.type]||c.type}: ${c.name}${c.details?" ("+c.details+")":""}`).join(" | ")},
+      {label:"Notes", get:t => (t.log||[]).filter(l => l.kind==="note").map(l => fmtDate(l.at)+": "+l.text).join(" | ")}
+    ];
+    downloadCSV("task-tally-tasks-" + ymd(0) + ".csv", toCSV(tasks, headers));
+  }
+  function exportIssuesCSV(){
+    const headers = [
+      {label:"System", get:it => it.system||""},
+      {label:"Issue", get:it => it.issue},
+      {label:"Requested by", get:it => it.requestedBy||""},
+      {label:"Status", get:it => ISSUE_STATUS[it.status] ? ISSUE_STATUS[it.status].label : it.status},
+      {label:"Raised date", get:it => it.raisedDate||""},
+      {label:"Raised time", get:it => issueRaisedTime(it)},
+      {label:"Complete date", get:it => it.completeDate||""},
+      {label:"Complete time", get:it => it.completeTime||""},
+      {label:"Time taken", get:it => { const d = issueDuration(it); return d && d.done ? d.text : ""; }},
+      {label:"Changes implemented date", get:it => it.changesImplementedDate||""},
+      {label:"Verify by", get:it => it.verifyBy||""},
+      {label:"Verify date", get:it => it.verifyDate||""},
+      {label:"Remark", get:it => it.remark||""}
+    ];
+    downloadCSV("task-tally-issues-" + ymd(0) + ".csv", toCSV(issues, headers));
+  }
+
+  // ---------- boot ----------
+  $("#btnExportTasksCsv").addEventListener("click", exportTasksCSV);
+  $("#btnExportIssuesCsv").addEventListener("click", exportIssuesCSV);
+  $("#btnOpenFile").addEventListener("click", openFile);
+  $("#btnNewFile").addEventListener("click", newFile);
+  $("#btnReconnect").addEventListener("click", reconnect);
+  $("#btnExport").addEventListener("click", async () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([await payload()], {type:"application/json"}));
+    a.download = "task-tally-backup-" + ymd(0) + ".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  });
+  $("#btnImport").addEventListener("click", () => $("#importFile").click());
+  $("#importFile").addEventListener("change", async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    try {
+      const got = parseSaved(JSON.parse(await f.text()));
+      if (!got) throw 0;
+      tasks = got.tasks; dailies = got.dailies; issues = got.issues || []; meetings = got.meetings || []; migrateIssues();
+      await importAttachments(got.attachments); await loadAttachments(); pruneAttachments();
+      render(); saveAll();
+      showNotice("Restored " + got.tasks.length + " tasks, " + got.dailies.length + " daily items, " + issues.length + " issues and " + meetings.length + " meetings from " + f.name + ".");
+    } catch(err){ showNotice(f.name + " isn't a Task Tally backup file."); }
+  });
+
+  // ---------- boot ----------
+  // First open: start empty (no tasks).
+  const SEED = [];
+  const saved = store.get("ttE.tasks", null);
+  const list0 = Array.isArray(saved) ? saved : [];
+  tasks = store.get("ttE.seeded", false) ? list0 : merge(list0, SEED);
+  store.set("ttE.seeded", true); store.set("ttE.tasks", tasks);
+  dailies = store.get("ttE.dailies", []);
+  if (!Array.isArray(dailies)) dailies = [];
+  issues = store.get("ttE.issues", []);
+  if (!Array.isArray(issues)) issues = [];
+  const splitCount = migrateIssues();
+  if (splitCount){ store.set("ttE.issues", issues); showNotice("Split " + splitCount + " existing issue" + (splitCount > 1 ? "s" : "") + " into System + description. Open an issue to correct any that didn't split the way you wanted."); }
+  meetings = store.get("ttE.meetings", []);
+  if (!Array.isArray(meetings)) meetings = [];
+  render(); updateFilebar(); updateNotifyUI();
+  loadAttachments();
+  (async () => {
+    if (!fsSupported) return;
+    const h = await idb.get("fileHandle");
+    if (!h) return;
+    fileHandle = h;
+    let perm = "prompt";
+    try { perm = await h.queryPermission({mode:"readwrite"}); } catch(e){}
+    if (perm === "granted") await connect(h); else updateFilebar();
+  })();
+})();
+</script>
+</body>
+</html>
